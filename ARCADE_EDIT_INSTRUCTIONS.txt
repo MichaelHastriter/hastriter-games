@@ -1,0 +1,39 @@
+Hollywood Empire V4.88 - Hastriter Master Arcade integration
+
+GitHub repository: MichaelHastriter/hastriter-games
+File to edit: index.html
+
+Search for the games[] entry containing: id:'hollywood'
+
+Replace the end of that entry:
+  live:false
+with:
+  live:true,play:PREFIX+'hollywood-empire-online/',score:PREFIX+'hollywood-empire-online/leaderboard.html'
+
+Then find the configured(g) function, which has the condition:
+  (g.id==='scripture'||g.id==='farm')
+Replace that with:
+  (g.id==='scripture'||g.id==='farm'||g.id==='hollywood')
+
+Commit changes. This preserves all existing arcade games, links and scores.
+
+Hollywood Empire repository: MichaelHastriter/hollywood-empire-online
+Upload contents from Hollywood_Empire_Repo/ into the repository root:
+  online.js: overwrite old version
+  leaderboard.html: add new file
+
+If you've customized online.js since the V4.87 update, compare before overwriting.
+
+URLs after publishing:
+https://michaelhastriter.github.io/hastriter-games/
+https://michaelhastriter.github.io/hollywood-empire-online/
+https://michaelhastriter.github.io/hollywood-empire-online/leaderboard.html
+
+Leaderboard behavior:
+- Online campaigns only, recorded after game completion and player presses Claim score.
+- Server checks room ownership and completed game state.
+- One record per room per human studio, no user-editable score amounts.
+- Score = final cash - outstanding debt.
+- Categories have exclusive precedence: all_hard, hard_intermediate, all_human, other.
+- All-human requires at least two human studios.
+- Game currently uses host-browser authoritative calculations; not cheat-proof.
