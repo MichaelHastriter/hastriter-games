@@ -18,13 +18,14 @@ const games=[
 {id:'farm',title:'Farm Roll',category:'Farming strategy',symbol:'🚜',description:'Roll, develop your farm, and outscore your opponents in a six-deck farming game.',color1:'#315b3c',color2:'#798e43',live:true,play:PREFIX+'farm-roll/',score:PREFIX+'farm-roll/farm-roll-top100.html'},
 {id:'scripture',title:'Scripture Battle',category:'Scripture trivia',symbol:'📖',description:'Test your knowledge of the standard works in a competitive scripture challenge.',color1:'#2e4770',color2:'#5a77ad',live:true,play:PREFIX+'scripture-battle/scripture-battle-ranked.html',score:PREFIX+'scripture-battle/scripture-battle-ranked.html?leaderboard=1'},
 {id:'hollywood',title:'Hollywood Empire',category:'Movie studio simulation',symbol:'🎬',description:'Produce historic movies, build famous careers, and grow a studio across more than a century.',color1:'#593747',color2:'#9f5960',live:true,play:PREFIX+'hollywood-empire-online/',score:PREFIX+'hollywood-empire-online/leaderboard.html'},
+{id:'trail',title:'Trail to Eagle',category:'Scouting strategy',symbol:'🦅',description:'Advance from Bobcat to Eagle, compete for camp seats, build merit badge synergies, and finish before age eighteen.',color1:'#315c54',color2:'#bfa25b',live:true,play:PREFIX+'hastriter-games/trail-to-eagle.html',score:PREFIX+'hastriter-games/trail-to-eagle.html?leaderboard=1'},
 {id:'paperclip',title:'Paperclip to Penthouse',category:'Trading & negotiation',symbol:'📎',description:'Trade up from a humble paperclip, negotiate with rivals, and chase fortune.',color1:'#344e60',color2:'#587b93',live:false},
 {id:'airforce',title:'Air Force Organization Quiz',category:'Knowledge challenge',symbol:'✈',description:'Identify real Air Force units, their parent organizations, and their subordinate units.',color1:'#284e63',color2:'#2b8993',live:false}
 ];
 const KEY='hastriter_arcade_links_v1';let custom={};try{custom=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{}
 const $=id=>document.getElementById(id),modal=$('modal');let filter='all';
 function safeUrl(s){try{const u=new URL(s);return /^https?:$/.test(u.protocol)?u.href:''}catch{return ''}}
-function configured(g){const x=custom[g.id]||{};let play=Object.hasOwn(x,'play')?x.play:(g.play||'');if(g.id==='marriages'&&play===PREFIX+'stable-kingdoms/stable-marriages-finnic-expanded.html')play=g.play;if(g.id==='scripture'&&play===PREFIX+'scripture-battle/')play=g.play;return {play:safeUrl(play),score:safeUrl((g.id==='scripture'||g.id==='farm'||g.id==='hollywood')?(x.score||g.score):(Object.hasOwn(x,'score')?x.score:''))}}
+function configured(g){const x=custom[g.id]||{};let play=Object.hasOwn(x,'play')?x.play:(g.play||'');if(g.id==='marriages'&&play===PREFIX+'stable-kingdoms/stable-marriages-finnic-expanded.html')play=g.play;if(g.id==='scripture'&&play===PREFIX+'scripture-battle/')play=g.play;return {play:safeUrl(play),score:safeUrl((g.id==='scripture'||g.id==='farm'||g.id==='hollywood'||g.id==='trail')?(x.score||g.score):(Object.hasOwn(x,'score')?x.score:''))}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function render(){const q=$('search').value.trim().toLowerCase();const subset=games.filter(g=>{const a=configured(g);return (filter==='all'||(filter==='live'&&a.play)||(filter==='planned'&&!a.play))&&[g.title,g.category,g.description].join(' ').toLowerCase().includes(q)});$('games').innerHTML=subset.length?subset.map(g=>{const a=configured(g);return `<article class="game"><div class="banner" style="--c1:${g.color1};--c2:${g.color2}"><div class="symbol" aria-hidden="true">${g.symbol}</div><span class="tag">${a.play?'PLAY NOW':'IN DEVELOPMENT'}</span></div><div class="content"><div class="category">${g.category}</div><h2>${esc(g.title)}</h2><p class="desc">${esc(g.description)}</p><div class="buttons">${a.play?`<a class="play" href="${esc(a.play)}" target="_blank" rel="noopener noreferrer">▶ Play game</a>`:`<button class="play disabled" data-inquire="${g.id}">⌛ Coming soon</button>`}<button class="scores" data-scores="${g.id}">🏆 Top 100</button></div></div></article>`}).join(''):'<p class="blank">No games match this search.</p>'}
 function show(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;modal.showModal()}
@@ -63,8 +64,8 @@ async function loadTop100(game){
   state.textContent=game==='marriages'?'Stable Marriages Top 100 · player-reported final scores.':'Stable Kingdoms Top 100 loaded from the existing completed-game records.';
  }catch(e){if(req!==scoresRequest||$('lbStatus')!==state)return;state.textContent='Could not load rankings: '+e.message;res.innerHTML='<p class="notice">Try Refresh rankings or use the Play Game link. Your existing game data has not been changed.</p>'}
 }
-const repos={stable:'stable-kingdoms',marriages:'stable-kingdoms',farm:'farm-roll',scripture:'scripture-battle'};
-const sourceFiles={stable:'stable-kingdoms-v20-fast-lobby.html',marriages:'stable-marriages-ranked.html',farm:'index.html',scripture:'index.html'};
+const repos={trail:'hastriter-games',stable:'stable-kingdoms',marriages:'stable-kingdoms',farm:'farm-roll',scripture:'scripture-battle'};
+const sourceFiles={trail:'trail-to-eagle.html',stable:'stable-kingdoms-v20-fast-lobby.html',marriages:'stable-marriages-ranked.html',farm:'index.html',scripture:'index.html'};
 async function updates(){
  show('↻ Game update check',`<p class="hint">This checks source updates without silently switching versions or changing your games. The Stable Kingdoms V20 fast lobby and board must remain compatible.</p><div id="updateRows"><p class="status">Checking GitHub repositories…</p></div><p class="hint">Hollywood Empire, Paperclip to Penthouse, and Air Force Organization Quiz have no confirmed public GitHub game links in this arcade yet. Use Manage links when you publish them.</p>`);
  const target=$('updateRows');
@@ -78,7 +79,7 @@ async function updates(){
      if(!response.ok)throw Error('GitHub returned '+response.status);
      const data=await response.json();const last=data?.[0];if(!last)throw Error('No history available');
      const day=new Date(last.commit.committer.date).toLocaleDateString();
-     return `<div class="setting"><strong>${g.symbol} ${esc(g.title)}</strong><p class="hint">Selected file: <code>${esc(file)}</code><br>Last source change: ${esc(day)}</p><a class="smalllink" target="_blank" rel="noopener" href="https://github.com/MichaelHastriter/${repo}/blob/main/${encodeURIComponent(file)}">View game source</a> · <a class="smalllink" target="_blank" rel="noopener" href="${esc(configured(g).play||'https://github.com/MichaelHastriter/'+repo)}">Open selected game</a></div>`;
+     return `<div class="setting"><strong>${g.symbol} ${esc(g.title)}</strong><p class="hint">Selected file: <code>${esc(file)}</code><br>Last source change: ${esc(day)}</p><a class="smalllink" target="_blank" rel="noopener" href="https://github.com/MichaelHastriter/${repo}/blob/main/${file.split('/').map(encodeURIComponent).join('/')}">View game source</a> · <a class="smalllink" target="_blank" rel="noopener" href="${esc(configured(g).play||'https://github.com/MichaelHastriter/'+repo)}">Open selected game</a></div>`;
    }catch(e){return `<div class="setting"><strong>${g.symbol} ${esc(g.title)}</strong><p class="hint">Update history unavailable (${esc(e.message)}). Existing game link remains unchanged.</p></div>`}
  }));
  if($('updateRows')===target)target.innerHTML=rows.join('');
@@ -88,3 +89,4 @@ $('games').addEventListener('click',e=>{const sc=e.target.closest('[data-scores]
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));render()}));$('search').addEventListener('input',render);$('settingsBtn').onclick=()=>settings();$('updatesBtn').onclick=updates;$('closeModal').onclick=()=>modal.close();render();
 })();
 </script></body></html>
+
