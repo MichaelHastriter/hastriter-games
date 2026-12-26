@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EYEBALL DRAFT — Draft & Bet Poker</title>
+  <title>EYEBALL DRAFT — Online Draft & Bet Poker</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -32,11 +33,8 @@
       overflow-x: hidden;
     }
 
-    .font-display {
-      font-family: 'Playfair Display', Georgia, serif;
-    }
+    .font-display { font-family: 'Playfair Display', Georgia, serif; }
 
-    /* Felt Oval Table */
     .table-rail {
       background: linear-gradient(145deg, #6e3f1f 0%, #3e2211 45%, #2a1509 100%);
       box-shadow:
@@ -56,7 +54,6 @@
       box-shadow: inset 0 0 20px rgba(245, 197, 66, 0.05);
     }
 
-    /* Playing Cards */
     .playing-card {
       background: linear-gradient(165deg, #ffffff 0%, #f1f5f9 100%);
       color: #0f172a;
@@ -78,9 +75,7 @@
       border-color: #f59e0b;
     }
 
-    .playing-card.selectable {
-      cursor: pointer;
-    }
+    .playing-card.selectable { cursor: pointer; }
     .playing-card.selectable:hover {
       transform: translateY(-10px) scale(1.04);
       box-shadow: 0 14px 26px rgba(0, 0, 0, 0.5), 0 0 0 2px #f5c542;
@@ -97,50 +92,18 @@
       box-shadow: 0 0 0 2px #f5c542, 0 8px 18px rgba(0, 0, 0, 0.4);
       border-color: #f5c542;
     }
-    .playing-card.card-disabled {
-      opacity: 0.72;
-      cursor: not-allowed;
-    }
+    .playing-card.card-disabled { opacity: 0.72; cursor: not-allowed; }
 
-    .card-lg {
-      width: 72px;
-      height: 104px;
-      padding: 6px;
-    }
-    .card-md {
-      width: 56px;
-      height: 80px;
-      padding: 4px;
-    }
-    .card-sm {
-      width: 40px;
-      height: 58px;
-      padding: 3px;
-      border-radius: 6px;
-    }
+    .card-lg { width: 72px; height: 104px; padding: 6px; }
+    .card-md { width: 56px; height: 80px; padding: 4px; }
+    .card-sm { width: 40px; height: 58px; padding: 3px; border-radius: 6px; }
 
     @media (max-width: 640px) {
-      .card-lg {
-        width: 54px;
-        height: 80px;
-        padding: 4px;
-        border-radius: 8px;
-      }
-      .card-md {
-        width: 44px;
-        height: 64px;
-        padding: 3px;
-        border-radius: 7px;
-      }
-      .card-sm {
-        width: 30px;
-        height: 44px;
-        padding: 2px;
-        border-radius: 5px;
-      }
+      .card-lg { width: 54px; height: 80px; padding: 4px; border-radius: 8px; }
+      .card-md { width: 44px; height: 64px; padding: 3px; border-radius: 7px; }
+      .card-sm { width: 30px; height: 44px; padding: 2px; border-radius: 5px; }
     }
 
-    /* Eyeball Token */
     .eyeball-glow {
       background: radial-gradient(circle at 35% 30%, #fef08a 0%, #f59e0b 55%, #b45309 100%);
       box-shadow: 0 0 18px rgba(245, 197, 66, 0.9), 0 0 36px rgba(245, 158, 11, 0.5);
@@ -156,9 +119,7 @@
       0% { opacity: 0; transform: translateY(8px) scale(0.92); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
     }
-    .animate-pop {
-      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
+    .animate-pop { animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
     @keyframes floatToast {
       0% { opacity: 0; transform: translate(-50%, 10px) scale(0.94); }
@@ -166,25 +127,18 @@
       85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
       100% { opacity: 0; transform: translate(-50%, -12px) scale(0.96); }
     }
-    .toast-anim {
-      animation: floatToast 2.4s ease forwards;
-    }
+    .toast-anim { animation: floatToast 2.4s ease forwards; }
 
-    /* Custom Scrollbar for Log */
     .thin-scroll::-webkit-scrollbar { width: 5px; }
     .thin-scroll::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 99px; }
     .thin-scroll::-webkit-scrollbar-thumb { background: rgba(245, 197, 66, 0.4); border-radius: 99px; }
 
-    /* Button styles */
     .btn-gold {
       background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 65%, #d97706 100%);
       color: #1c1917;
       box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(255,255,255,0.65);
     }
-    .btn-gold:hover:not(:disabled) {
-      filter: brightness(1.06);
-      transform: translateY(-1px);
-    }
+    .btn-gold:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
     .btn-gold:disabled { opacity: 0.45; cursor: not-allowed; }
   </style>
 </head>
@@ -202,27 +156,33 @@
       </div>
       <div>
         <h1 class="font-display text-lg sm:text-xl font-extrabold tracking-wide text-amber-300 leading-none">EYEBALL DRAFT</h1>
-        <p class="text-[11px] text-stone-400 font-medium tracking-wider uppercase">Draft &amp; Bet Poker</p>
+        <p class="text-[11px] text-stone-400 font-medium tracking-wider uppercase" id="mode-subtitle">Draft &amp; Bet Poker</p>
       </div>
     </div>
 
-    <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+    <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
       <div class="bg-stone-900/90 border border-stone-700/80 rounded-full px-3 py-1 flex items-center gap-2 text-xs sm:text-sm font-semibold">
-        <span class="text-stone-400">ROUND</span>
+        <span class="text-stone-400">RND</span>
         <span id="hud-round" class="text-amber-300 font-extrabold">1</span>
         <span class="text-stone-600">|</span>
-        <span class="text-emerald-300 text-[11px] font-bold">First to $500+</span>
+        <span class="text-emerald-300 text-[11px] font-bold">$500+</span>
       </div>
-      <div class="bg-stone-900/90 border border-stone-700/80 rounded-full px-3 py-1 flex items-center gap-2 text-xs sm:text-sm font-semibold">
+      <div class="bg-stone-900/90 border border-stone-700/80 rounded-full px-3 py-1 flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
         <span class="text-stone-400">PICK</span>
-        <span id="hud-pick" class="text-emerald-300 font-extrabold">1 / 6</span>
+        <span id="hud-pick" class="text-emerald-300 font-extrabold">1/6</span>
       </div>
       <div class="bg-stone-900/90 border border-amber-500/40 rounded-full px-3 py-1 flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
         <span class="text-amber-400">POT</span>
         <span id="hud-pot" class="text-white font-extrabold">$0</span>
       </div>
+      <button id="btn-online-lobby" class="px-3 py-1.5 rounded-full bg-indigo-900/80 hover:bg-indigo-800 border border-indigo-400/50 text-xs font-bold text-indigo-100 transition">
+        🌐 Online Table
+      </button>
+      <button id="btn-top100" class="px-3 py-1.5 rounded-full bg-amber-900/70 hover:bg-amber-800 border border-amber-400/50 text-xs font-bold text-amber-200 transition">
+        🏆 Top 100
+      </button>
       <button id="btn-rules" class="px-3 py-1.5 rounded-full bg-stone-800 hover:bg-stone-700 border border-stone-600 text-xs font-semibold text-stone-200 transition">
-        Rules &amp; Income
+        Rules
       </button>
       <button id="btn-mute" title="Toggle Sound" class="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 border border-stone-600 flex items-center justify-center text-stone-200 transition">
         <svg id="icon-sound-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -239,24 +199,19 @@
 
   <!-- MAIN TABLE AREA -->
   <main class="flex-1 w-full max-w-6xl mx-auto px-2 sm:px-4 pb-4 flex flex-col gap-3">
-
-    <!-- OVAL TABLE -->
     <div class="table-rail rounded-[2rem] sm:rounded-[3.5rem] p-2 sm:p-3.5 w-full">
       <div class="felt-surface rounded-[1.6rem] sm:rounded-[3rem] p-3 sm:p-5 flex flex-col justify-between min-h-[420px] sm:min-h-[490px] overflow-hidden">
-
-        <!-- Inner decorative ring -->
         <div class="felt-ring absolute inset-4 sm:inset-7 rounded-[1.3rem] sm:rounded-[2.5rem] pointer-events-none"></div>
 
-        <!-- TOP PLAYER (BOB) -->
+        <!-- TOP PLAYER (SEAT 2) -->
         <div class="relative z-10 flex justify-center">
           <div id="seat-2" class="flex flex-col items-center gap-1.5 w-full max-w-[260px]"></div>
         </div>
 
-        <!-- MIDDLE ROW: LEFT PLAYER (ALICE) | CENTER POT & DIRECTION | RIGHT PLAYER (CHARLIE) -->
+        <!-- MIDDLE ROW -->
         <div class="relative z-10 flex items-center justify-between gap-2 my-3 sm:my-4">
           <div id="seat-1" class="flex flex-col items-center gap-1.5 w-[108px] sm:w-[190px] shrink-0"></div>
 
-          <!-- Center Table Hub -->
           <div class="flex flex-col items-center justify-center text-center px-2 sm:px-4 py-2 sm:py-3 rounded-2xl bg-black/30 border border-amber-400/25 backdrop-blur-sm max-w-[260px] w-full">
             <div class="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-amber-300/90" id="phase-banner">
               Drafting Phase
@@ -271,6 +226,7 @@
             <div id="status-subtext" class="mt-1.5 text-[11px] sm:text-xs text-emerald-100/90 leading-snug">
               Pick 1 card from your hand to keep.
             </div>
+            <div id="room-badge" class="hidden mt-1.5 px-2 py-0.5 rounded-full bg-indigo-950/90 border border-indigo-400/50 text-[10px] font-bold text-indigo-200"></div>
           </div>
 
           <div id="seat-3" class="flex flex-col items-center gap-1.5 w-[108px] sm:w-[190px] shrink-0"></div>
@@ -281,58 +237,130 @@
           <div id="seat-0" class="w-full flex flex-col items-center gap-1.5"></div>
         </div>
 
-        <!-- Floating Center Toast for Eyeball Reveal / Joker Reshuffle -->
         <div id="table-toast" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 px-5 py-2.5 rounded-2xl bg-stone-950/95 border-2 border-amber-400 text-amber-200 font-bold text-sm sm:text-base shadow-2xl pointer-events-none text-center whitespace-nowrap"></div>
       </div>
     </div>
 
-    <!-- HUMAN INTERACTION DOCK (Passing Hand / Betting Controls / 6th Card Income Selector) -->
-    <section id="action-dock" class="w-full bg-stone-900/90 border border-stone-700/80 rounded-2xl p-3 sm:p-4 shadow-xl">
-      <!-- Dynamic content injected by JS -->
-    </section>
+    <section id="action-dock" class="w-full bg-stone-900/90 border border-stone-700/80 rounded-2xl p-3 sm:p-4 shadow-xl"></section>
 
-    <!-- ACTION LOG -->
     <div class="w-full bg-stone-950/80 border border-stone-800 rounded-xl px-3 py-2 flex items-start gap-3">
       <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400 pt-0.5 shrink-0">Log</span>
       <div id="action-log" class="flex-1 max-h-20 overflow-y-auto thin-scroll text-xs text-stone-300 space-y-0.5"></div>
     </div>
   </main>
 
-  <!-- RULES & INCOME TABLE MODAL -->
+  <!-- ONLINE TABLE LOBBY MODAL -->
+  <div id="modal-lobby" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-stone-900 border-2 border-indigo-400/50 rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto thin-scroll p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-amber-300">🌐 Online Table Setup</h2>
+          <p class="text-xs text-stone-400">Online games are eligible for the <strong class="text-amber-300">Top 100</strong> leaderboard!</p>
+        </div>
+        <button id="btn-close-lobby" class="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold">✕</button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-stone-400 mb-1">Your Display Name</label>
+          <input id="lobby-name" type="text" maxlength="20" placeholder="Enter your name" class="w-full px-3.5 py-2 rounded-xl bg-stone-950 border border-stone-700 text-white text-sm focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div id="lobby-entry-controls" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button id="btn-create-room" class="btn-gold py-2.5 px-4 rounded-xl font-extrabold text-sm transition">
+            + Create New Table
+          </button>
+          <div class="flex gap-2">
+            <input id="lobby-join-code" type="text" maxlength="8" placeholder="Room code" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-stone-950 border border-stone-700 text-white text-sm uppercase focus:outline-none focus:border-indigo-400" />
+            <button id="btn-join-room" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition">
+              Join
+            </button>
+          </div>
+        </div>
+
+        <div id="lobby-room-panel" class="hidden space-y-3 bg-stone-950/80 border border-stone-700 rounded-xl p-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold">Table Code</div>
+              <div id="lobby-code-display" class="text-xl font-black tracking-widest text-amber-300">------</div>
+            </div>
+            <button id="btn-copy-link" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition">
+              📋 Copy Share Link
+            </button>
+          </div>
+          <div id="lobby-share-url" class="text-[11px] text-emerald-300 break-all bg-stone-900 p-2 rounded-lg border border-stone-800"></div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-stone-400">Seats (4 Players)</span>
+              <button id="btn-add-bots" class="text-xs font-bold text-amber-300 hover:underline">+ Fill Empty with Bots</button>
+            </div>
+            <div id="lobby-seats-list" class="space-y-1.5"></div>
+          </div>
+
+          <button id="btn-start-online" class="btn-gold w-full py-2.5 rounded-xl font-extrabold text-sm tracking-wide transition">
+            Start Online Table →
+          </button>
+          <p id="lobby-status" class="text-xs text-stone-400 text-center"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP 100 LEADERBOARD MODAL -->
+  <div id="modal-top100" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-stone-900 border-2 border-amber-400/50 rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto thin-scroll p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-amber-300">🏆 Eyeball Draft — Top 100</h2>
+          <p id="top100-source-note" class="text-xs text-stone-400">Loading high scores…</p>
+        </div>
+        <button id="btn-close-top100" class="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold">✕</button>
+      </div>
+      <div id="top100-list" class="space-y-1.5 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- RULES & SCORING MODAL -->
   <div id="modal-rules" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-stone-900 border border-amber-500/40 rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto thin-scroll p-5 sm:p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="font-display text-xl sm:text-2xl font-bold text-amber-300">Rules &amp; 6th-Card Income</h2>
+        <h2 class="font-display text-xl sm:text-2xl font-bold text-amber-300">Rules, Income &amp; Top 100 Scoring</h2>
         <button id="btn-close-rules" class="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold">✕</button>
       </div>
       <div class="space-y-4 text-sm text-stone-300 leading-relaxed">
         <ul class="list-disc pl-5 space-y-1.5">
-          <li><strong class="text-white">Deck &amp; Match:</strong> 52 standard cards + 2 Jokers (54 total). Everyone starts with <strong class="text-amber-300">$50</strong>. First player to finish a round with <strong class="text-emerald-300">$500 or more</strong> triggers the endgame, and the player with the most money wins!</li>
-          <li><strong class="text-white">Drafting:</strong> Deal 7 cards each. Pick 1 to keep and pass the rest. On pick 6, choose 1 of 2 remaining cards; the 7th card is discarded. You end with 6 drafted cards.</li>
-          <li><strong class="text-amber-300">The Eyeball Token:</strong> Moves clockwise (to the left) every turn. The Eyeball player reveals their drafted card face-up and it is <strong>locked</strong> into their final 5-card betting hand (cannot be used as the 6th income card).</li>
-          <li><strong class="text-white">Pass Direction:</strong> Set by the Eyeball's revealed card — <span class="text-red-400 font-semibold">Red (♥/♦)</span> passes <strong>Left</strong> (clockwise), <span class="text-stone-200 font-semibold">Black (♣/♠)</span> passes <strong>Right</strong> (counter-clockwise).</li>
-          <li><strong class="text-amber-300">Joker Reveal:</strong> If the Eyeball reveals a Joker, all remaining undrafted hands are pooled, shuffled, and re-dealt equally! Kept Jokers act as <strong>Wild</strong> in your 5-card poker hand.</li>
-          <li><strong class="text-white">Betting:</strong> After each Eyeball reveal, players can Check/Call, Bet/Raise, or Fold. Folded players forfeit the pot for the round but still finish drafting to collect their 6th-card income.</li>
+          <li><strong class="text-white">Deck &amp; Match:</strong> 52 standard cards + 2 Jokers (54 total). Everyone starts with <strong class="text-amber-300">$50</strong>. First to finish a round with <strong class="text-emerald-300">$500+</strong> triggers endgame; highest bankroll wins!</li>
+          <li><strong class="text-amber-300">Eyeball Token:</strong> Moves clockwise every turn. Revealed card is locked into your final 5-card betting hand. <span class="text-red-400 font-semibold">Red (♥/♦)</span> passes <strong>Left</strong>; <span class="text-stone-200 font-semibold">Black (♣/♠)</span> passes <strong>Right</strong>.</li>
+          <li><strong class="text-amber-300">Joker Reveal:</strong> Pools, shuffles, and re-deals all remaining undrafted hands! Kept Jokers are <strong>Wild</strong>.</li>
         </ul>
 
         <div class="bg-stone-950/80 border border-stone-700 rounded-xl overflow-hidden">
           <div class="px-4 py-2 bg-stone-800/80 text-xs font-bold uppercase tracking-wider text-amber-300">6th-Card Income Table</div>
           <table class="w-full text-xs sm:text-sm">
             <tbody class="divide-y divide-stone-800">
-              <tr><td class="px-4 py-2 font-bold text-white">Ace (A)</td><td class="px-4 py-2">Counts as numbered card <strong>1</strong> → <strong>$1</strong> income</td><td class="px-4 py-2 text-right text-amber-300">Max $1</td></tr>
-              <tr><td class="px-4 py-2 font-bold text-white">2 – 10</td><td class="px-4 py-2">Face value of the card</td><td class="px-4 py-2 text-right text-amber-300">Max $10</td></tr>
-              <tr><td class="px-4 py-2 font-bold text-white">Jack (J)</td><td class="px-4 py-2"><strong>$2</strong> per card in your betting 5 matching the Jack's suit</td><td class="px-4 py-2 text-right text-amber-300">Max $10</td></tr>
-              <tr><td class="px-4 py-2 font-bold text-white">Queen (Q)</td><td class="px-4 py-2"><strong>$3</strong> per different suit in your betting 5</td><td class="px-4 py-2 text-right text-amber-300">Max $12</td></tr>
-              <tr><td class="px-4 py-2 font-bold text-white">King (K)</td><td class="px-4 py-2">Sum of highest + lowest <strong>numbered</strong> cards (A=1, 2–10) in your betting 5 (J/Q/K excluded)</td><td class="px-4 py-2 text-right text-amber-300">Max $20</td></tr>
-              <tr><td class="px-4 py-2 font-bold text-amber-300">Joker</td><td class="px-4 py-2"><strong>$5</strong> per face card (J / Q / K) in your betting 5</td><td class="px-4 py-2 text-right text-amber-300">Max $25</td></tr>
+              <tr><td class="px-4 py-1.5 font-bold text-white">Ace (A)</td><td class="px-4 py-1.5">Counts as <strong>1</strong> → <strong>$1</strong></td><td class="px-4 py-1.5 text-right text-amber-300">Max $1</td></tr>
+              <tr><td class="px-4 py-1.5 font-bold text-white">2 – 10</td><td class="px-4 py-1.5">Face value</td><td class="px-4 py-1.5 text-right text-amber-300">Max $10</td></tr>
+              <tr><td class="px-4 py-1.5 font-bold text-white">Jack (J)</td><td class="px-4 py-1.5"><strong>$2</strong> per matching suit in betting 5</td><td class="px-4 py-1.5 text-right text-amber-300">Max $10</td></tr>
+              <tr><td class="px-4 py-1.5 font-bold text-white">Queen (Q)</td><td class="px-4 py-1.5"><strong>$3</strong> per unique suit in betting 5</td><td class="px-4 py-1.5 text-right text-amber-300">Max $12</td></tr>
+              <tr><td class="px-4 py-1.5 font-bold text-white">King (K)</td><td class="px-4 py-1.5">High + low numbered card (A=1, 2–10)</td><td class="px-4 py-1.5 text-right text-amber-300">Max $20</td></tr>
+              <tr><td class="px-4 py-1.5 font-bold text-amber-300">Joker</td><td class="px-4 py-1.5"><strong>$5</strong> per face card (J/Q/K) in betting 5</td><td class="px-4 py-1.5 text-right text-amber-300">Max $25</td></tr>
             </tbody>
           </table>
+        </div>
+
+        <div class="bg-stone-950/80 border border-indigo-500/40 rounded-xl p-3.5 text-xs space-y-1">
+          <div class="font-bold text-indigo-300 uppercase tracking-wider">Top 100 Scoring (Online Table Winners)</div>
+          <p>• <strong>Bankroll:</strong> 1 pt per $1 final cash</p>
+          <p>• <strong>Speed Bonus:</strong> (12 − Rounds Played) × 150 pts (min 0)</p>
+          <p>• <strong>High-Hand Bonus:</strong> Royal Flush <strong>+3,000</strong>, Straight Flush <strong>+1,800</strong>, Quads <strong>+1,200</strong>, Full House <strong>+800</strong>, Flush <strong>+500</strong>, Straight <strong>+350</strong>, Trips <strong>+200</strong>, Two Pair <strong>+100</strong></p>
+          <p>• <strong>Big Pot Multiplier:</strong> Winning a huge pot with a high hand multiplies bonus points (e.g., Royal Flush winning a $100 pot adds massive bonus points!)</p>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- SHOWDOWN / ROUND SUMMARY MODAL -->
+  <!-- SHOWDOWN MODAL -->
   <div id="modal-showdown" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
     <div class="bg-stone-900 border-2 border-amber-400/60 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto thin-scroll p-4 sm:p-6 shadow-2xl">
       <div class="flex items-center justify-between border-b border-stone-800 pb-3 mb-4">
@@ -351,15 +379,26 @@
     </div>
   </div>
 
-  <!-- GAME OVER MODAL -->
+  <!-- GAME OVER + TOP 100 SUBMISSION MODAL -->
   <div id="modal-gameover" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-stone-900 border-2 border-amber-400 rounded-2xl max-w-md w-full p-6 text-center shadow-2xl">
+    <div class="bg-stone-900 border-2 border-amber-400 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto thin-scroll p-6 text-center shadow-2xl">
       <div class="w-14 h-14 mx-auto rounded-full eyeball-glow flex items-center justify-center mb-3">
         <span class="text-2xl">🏆</span>
       </div>
       <h2 class="font-display text-2xl sm:text-3xl font-bold text-amber-300">Final Standings</h2>
       <p id="gameover-winner" class="text-sm text-stone-300 mt-1 mb-4"></p>
-      <div id="gameover-board" class="space-y-2 text-left mb-6"></div>
+      <div id="gameover-board" class="space-y-2 text-left mb-4"></div>
+
+      <div id="score-submit-box" class="hidden text-left bg-stone-950/90 border border-emerald-500/50 rounded-xl p-3.5 mb-4 space-y-2">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">Eligible for Top 100!</div>
+        <div id="score-breakdown" class="text-[11px] text-stone-300 space-y-0.5"></div>
+        <input id="submit-player-name" type="text" maxlength="24" placeholder="Enter name for Top 100" class="w-full px-3 py-2 rounded-lg bg-stone-900 border border-stone-700 text-white text-sm focus:outline-none focus:border-emerald-400" />
+        <button id="btn-submit-score" class="btn-gold w-full py-2 rounded-lg font-extrabold text-xs tracking-wide transition">
+          Submit Score to Top 100
+        </button>
+        <p id="submit-score-status" class="text-[11px] text-emerald-300"></p>
+      </div>
+
       <button id="btn-play-again" class="btn-gold w-full py-3 rounded-full font-extrabold text-sm tracking-wide transition">
         Play Again
       </button>
@@ -368,7 +407,264 @@
 
   <script>
     /*************************************************************************
-     * SOUND ENGINE (Web Audio API — zero external assets)
+     * SUPABASE CONFIG (same project used by Hastriter Arcade)
+     *************************************************************************/
+    const SB_URL = 'https://umrzadpfoylkgdcaauiu.supabase.co';
+    const SB_KEY = 'sb_publishable_Mj32k6Cdm8vjvJ26JZalXA_u1uwy3XI';
+    const LOCAL_LB_KEY = 'eyeball_draft_top100_v1';
+    let sbClient = null;
+    let roomChannel = null;
+
+    function getSupabase() {
+      if (!sbClient && window.supabase?.createClient) {
+        sbClient = window.supabase.createClient(SB_URL, SB_KEY, {
+          auth: { storageKey: 'eyeball_draft_auth', persistSession: true, autoRefreshToken: true }
+        });
+      }
+      return sbClient;
+    }
+
+    /*************************************************************************
+     * ONLINE ROOM STATE
+     *************************************************************************/
+    const online = {
+      active: false,
+      isHost: false,
+      roomCode: '',
+      myName: localStorage.getItem('eyeball_player_name') || 'Player',
+      mySeat: 0,
+      seats: [null, null, null, null] // { name, isBot, seat }
+    };
+
+    function randomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function getShareUrl(code) {
+      const u = new URL(window.location.href);
+      u.search = '?table=' + encodeURIComponent(code);
+      return u.toString();
+    }
+
+    function openLobbyModal(prefillCode = '') {
+      document.getElementById('lobby-name').value = online.myName;
+      if (prefillCode) document.getElementById('lobby-join-code').value = prefillCode.toUpperCase();
+      document.getElementById('modal-lobby').classList.remove('hidden');
+      renderLobbyUI();
+    }
+
+    function renderLobbyUI() {
+      const panel = document.getElementById('lobby-room-panel');
+      const entry = document.getElementById('lobby-entry-controls');
+      if (!online.active) {
+        panel.classList.add('hidden');
+        entry.classList.remove('hidden');
+        return;
+      }
+      panel.classList.remove('hidden');
+      entry.classList.add('hidden');
+      document.getElementById('lobby-code-display').textContent = online.roomCode;
+      document.getElementById('lobby-share-url').textContent = getShareUrl(online.roomCode);
+
+      const list = document.getElementById('lobby-seats-list');
+      list.innerHTML = [0,1,2,3].map(i => {
+        const s = online.seats[i];
+        if (!s) {
+          return `<div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-stone-900 border border-dashed border-stone-700 text-xs text-stone-500"><span>Seat ${i+1}</span><span>Open</span></div>`;
+        }
+        return `<div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-stone-900 border border-stone-700 text-xs"><span class="font-bold text-white">${s.name} ${i===0?'(Host)':''}</span><span class="${s.isBot?'text-amber-300':'text-emerald-300'} font-semibold">${s.isBot?'BOT':'HUMAN'}</span></div>`;
+      }).join('');
+
+      document.getElementById('btn-add-bots').classList.toggle('hidden', !online.isHost);
+      document.getElementById('btn-start-online').classList.toggle('hidden', !online.isHost);
+      document.getElementById('lobby-status').textContent = online.isHost
+        ? 'Share the link or fill empty seats with bots, then press Start Online Table.'
+        : 'Waiting for host to start the game…';
+    }
+
+    function joinRealtimeChannel(code) {
+      const sb = getSupabase();
+      if (!sb) return;
+      if (roomChannel) sb.removeChannel(roomChannel);
+      roomChannel = sb.channel('eyeball_room_' + code, { config: { broadcast: { self: false } } });
+      roomChannel
+        .on('broadcast', { event: 'join_req' }, ({ payload }) => {
+          if (!online.isHost) return;
+          const openIdx = online.seats.findIndex(s => !s || s.isBot);
+          if (openIdx !== -1) {
+            online.seats[openIdx] = { name: payload.name || 'Guest', isBot: false, seat: openIdx };
+            roomChannel.send({ type: 'broadcast', event: 'lobby_sync', payload: { seats: online.seats } });
+            renderLobbyUI();
+          }
+        })
+        .on('broadcast', { event: 'lobby_sync' }, ({ payload }) => {
+          online.seats = payload.seats;
+          const myIdx = online.seats.findIndex(s => s && !s.isBot && s.name === online.myName);
+          if (myIdx !== -1) online.mySeat = myIdx;
+          renderLobbyUI();
+        })
+        .on('broadcast', { event: 'state_sync' }, ({ payload }) => {
+          state = payload.state;
+          document.getElementById('modal-lobby').classList.add('hidden');
+          renderAll();
+        })
+        .subscribe();
+    }
+
+    function broadcastState() {
+      if (online.active && online.isHost && roomChannel) {
+        roomChannel.send({ type: 'broadcast', event: 'state_sync', payload: { state } });
+      }
+    }
+
+    document.getElementById('btn-create-room').onclick = () => {
+      const name = document.getElementById('lobby-name').value.trim() || 'Host';
+      online.myName = name;
+      localStorage.setItem('eyeball_player_name', name);
+      online.active = true;
+      online.isHost = true;
+      online.mySeat = 0;
+      online.roomCode = randomCode();
+      online.seats = [{ name, isBot: false, seat: 0 }, null, null, null];
+      joinRealtimeChannel(online.roomCode);
+      renderLobbyUI();
+      document.getElementById('mode-subtitle').textContent = `Online Table • ${online.roomCode}`;
+      const badge = document.getElementById('room-badge');
+      badge.textContent = `🌐 Table ${online.roomCode} • Top 100 Eligible`;
+      badge.classList.remove('hidden');
+    };
+
+    document.getElementById('btn-join-room').onclick = () => {
+      const code = document.getElementById('lobby-join-code').value.trim().toUpperCase();
+      if (!code) return;
+      const name = document.getElementById('lobby-name').value.trim() || 'Player';
+      online.myName = name;
+      localStorage.setItem('eyeball_player_name', name);
+      online.active = true;
+      online.isHost = false;
+      online.roomCode = code;
+      joinRealtimeChannel(code);
+      setTimeout(() => {
+        if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'join_req', payload: { name } });
+      }, 600);
+      renderLobbyUI();
+    };
+
+    document.getElementById('btn-copy-link').onclick = () => {
+      navigator.clipboard?.writeText(getShareUrl(online.roomCode));
+      showToast('📋 Table invite link copied!', 1800);
+    };
+
+    document.getElementById('btn-add-bots').onclick = () => {
+      const botNames = ['Alice', 'Bob', 'Charlie'];
+      for (let i = 0; i < 4; i++) {
+        if (!online.seats[i]) online.seats[i] = { name: botNames[(i-1)%3], isBot: true, seat: i };
+      }
+      if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'lobby_sync', payload: { seats: online.seats } });
+      renderLobbyUI();
+    };
+
+    document.getElementById('btn-start-online').onclick = () => {
+      const botNames = ['Alice', 'Bob', 'Charlie'];
+      for (let i = 0; i < 4; i++) {
+        if (!online.seats[i]) online.seats[i] = { name: botNames[(i-1)%3], isBot: true, seat: i };
+      }
+      document.getElementById('modal-lobby').classList.add('hidden');
+      startNewGame(true);
+      broadcastState();
+    };
+
+    /*************************************************************************
+     * TOP 100 SCORING SYSTEM & LEADERBOARD
+     *************************************************************************/
+    const HAND_SCORE_BONUS = [0, 0, 100, 200, 350, 500, 800, 1200, 1800, 3000];
+    const HAND_POT_MULT = [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 6, 10];
+
+    function computeTop100Score(player, roundsPlayed) {
+      const bankPts = Math.max(0, player.chips);
+      const speedPts = Math.max(0, (12 - roundsPlayed) * 150);
+      const bestRank = player.bestHandRank || 0;
+      const handPts = HAND_SCORE_BONUS[bestRank] || 0;
+      const potBonus = Math.round((player.bestHandPot || 0) * (HAND_POT_MULT[bestRank] || 0.5));
+      const total = bankPts + speedPts + handPts + potBonus;
+      return {
+        total,
+        bankPts,
+        speedPts,
+        handPts,
+        potBonus,
+        bestHandName: HAND_NAMES[bestRank] || 'High Card',
+        bestHandRank: bestRank,
+        biggestPot: player.biggestPot || 0
+      };
+    }
+
+    async function fetchTop100() {
+      const sb = getSupabase();
+      if (sb) {
+        try {
+          const { data, error } = await sb
+            .from('eyeball_draft_scores')
+            .select('*')
+            .order('score', { ascending: false })
+            .limit(100);
+          if (!error && Array.isArray(data)) {
+            return { rows: data, source: 'Live Supabase Top 100' };
+          }
+        } catch {}
+      }
+      let local = [];
+      try { local = JSON.parse(localStorage.getItem(LOCAL_LB_KEY) || '[]'); } catch {}
+      local.sort((a, b) => b.score - a.score);
+      return { rows: local.slice(0, 100), source: 'Saved locally in this browser (run the Supabase SQL to sync globally)' };
+    }
+
+    async function saveTop100Score(entry) {
+      const sb = getSupabase();
+      let savedOnline = false;
+      if (sb) {
+        try {
+          const { error } = await sb.from('eyeball_draft_scores').insert([entry]);
+          if (!error) savedOnline = true;
+        } catch {}
+      }
+      let local = [];
+      try { local = JSON.parse(localStorage.getItem(LOCAL_LB_KEY) || '[]'); } catch {}
+      local.push({ ...entry, created_at: new Date().toISOString() });
+      local.sort((a, b) => b.score - a.score);
+      try { localStorage.setItem(LOCAL_LB_KEY, JSON.stringify(local.slice(0, 100))); } catch {}
+      return savedOnline;
+    }
+
+    async function openTop100Modal() {
+      document.getElementById('modal-top100').classList.remove('hidden');
+      const list = document.getElementById('top100-list');
+      list.innerHTML = '<div class="text-center text-stone-400 py-6 text-xs">Loading…</div>';
+      const { rows, source } = await fetchTop100();
+      document.getElementById('top100-source-note').textContent = source;
+      if (!rows.length) {
+        list.innerHTML = '<div class="text-center text-stone-400 py-8 text-xs">No scores yet! Win an online table to claim #1.</div>';
+        return;
+      }
+      list.innerHTML = rows.map((r, i) => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-xl border ${i<3?'bg-amber-500/10 border-amber-400/50':'bg-stone-950/70 border-stone-800'}">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-6 font-black ${i<3?'text-amber-300':'text-stone-500'}">#${i+1}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-white truncate">${r.player_name}</div>
+              <div class="text-[10px] text-stone-400">${r.best_hand} • $${r.final_chips} • ${r.rounds} rnd${r.rounds===1?'':'s'}</div>
+            </div>
+          </div>
+          <span class="font-extrabold text-amber-300">${Number(r.score).toLocaleString()} pts</span>
+        </div>
+      `).join('');
+    }
+
+    /*************************************************************************
+     * SOUND ENGINE
      *************************************************************************/
     let audioCtx = null;
     let soundMuted = false;
@@ -382,24 +678,14 @@
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
       return audioCtx;
     }
-
     function playTone(freq, duration = 0.08, type = 'sine', volume = 0.07, slideTo = null) {
-      const ctx = ensureAudio();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
+      const ctx = ensureAudio(); if (!ctx) return;
+      const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, now);
       if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
-      gain.gain.setValueAtTime(volume, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + duration);
+      gain.gain.setValueAtTime(volume, now); gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + duration);
     }
-
     function sfxCard() { playTone(520, 0.06, 'triangle', 0.06, 260); }
     function sfxChip() { playTone(1200, 0.07, 'sine', 0.05, 880); setTimeout(() => playTone(1500, 0.06, 'sine', 0.04, 1100), 45); }
     function sfxEyeball() { playTone(320, 0.16, 'sine', 0.08, 640); setTimeout(() => playTone(640, 0.2, 'triangle', 0.06, 480), 120); }
@@ -417,148 +703,56 @@
     ];
     const RANKS = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
     const RANK_VAL = { '2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'A':14 };
-    const HAND_NAMES = [
-      'High Card',
-      'One Pair',
-      'Two Pair',
-      'Three of a Kind',
-      'Straight',
-      'Flush',
-      'Full House',
-      'Four of a Kind',
-      'Straight Flush',
-      'Royal Flush'
-    ];
+    const HAND_NAMES = ['High Card','One Pair','Two Pair','Three of a Kind','Straight','Flush','Full House','Four of a Kind','Straight Flush','Royal Flush'];
 
     function buildDeck() {
-      const deck = [];
-      let id = 1;
-      for (const s of SUITS) {
-        for (const r of RANKS) {
-          deck.push({
-            id: id++,
-            rank: r,
-            suit: s.id,
-            symbol: s.symbol,
-            color: s.color,
-            value: RANK_VAL[r],
-            isJoker: false
-          });
-        }
+      const deck = []; let id = 1;
+      for (const s of SUITS) for (const r of RANKS) {
+        deck.push({ id: id++, rank: r, suit: s.id, symbol: s.symbol, color: s.color, value: RANK_VAL[r], isJoker: false });
       }
-      // 2 Jokers
-      deck.push({ id: id++, rank: 'JOKER', suit: 'joker', symbol: '★', color: 'joker', value: 15, isJoker: true, jokerLabel: 'R' });
-      deck.push({ id: id++, rank: 'JOKER', suit: 'joker', symbol: '★', color: 'joker', value: 15, isJoker: true, jokerLabel: 'B' });
+      deck.push({ id: id++, rank: 'JOKER', suit: 'joker', symbol: '★', color: 'joker', value: 15, isJoker: true });
+      deck.push({ id: id++, rank: 'JOKER', suit: 'joker', symbol: '★', color: 'joker', value: 15, isJoker: true });
       return shuffle(deck);
     }
-
     function shuffle(arr) {
       const a = [...arr];
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-      }
+      for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
       return a;
     }
-
-    function cardText(c) {
-      return c.isJoker ? '★JOKER' : `${c.rank}${c.symbol}`;
-    }
+    function cardText(c) { return c.isJoker ? '★JOKER' : `${c.rank}${c.symbol}`; }
 
     function renderCardHTML(card, size = 'card-lg', extraClasses = '', badgeHTML = '') {
       if (card.isJoker) {
-        return `
-          <div class="playing-card joker ${size} ${extraClasses}">
-            ${badgeHTML}
-            <div class="text-[10px] sm:text-xs font-black leading-none text-amber-800">★</div>
-            <div class="text-center font-extrabold text-[10px] sm:text-xs tracking-tighter text-amber-900 leading-tight">
-              <div class="text-base sm:text-lg leading-none">🃏</div>
-              <div>JOKER</div>
-            </div>
-            <div class="text-[10px] sm:text-xs font-black leading-none text-amber-800 self-end rotate-180">★</div>
-          </div>
-        `;
+        return `<div class="playing-card joker ${size} ${extraClasses}">${badgeHTML}<div class="text-[10px] sm:text-xs font-black leading-none text-amber-800">★</div><div class="text-center font-extrabold text-[10px] sm:text-xs tracking-tighter text-amber-900 leading-tight"><div class="text-base sm:text-lg leading-none">🃏</div><div>JOKER</div></div><div class="text-[10px] sm:text-xs font-black leading-none text-amber-800 self-end rotate-180">★</div></div>`;
       }
       const rankClass = size === 'card-sm' ? 'text-[10px] sm:text-xs' : (size === 'card-md' ? 'text-xs sm:text-sm' : 'text-sm sm:text-base');
       const midClass = size === 'card-sm' ? 'text-sm sm:text-base' : (size === 'card-md' ? 'text-lg sm:text-xl' : 'text-2xl sm:text-3xl');
-      return `
-        <div class="playing-card ${card.color} ${size} ${extraClasses}">
-          ${badgeHTML}
-          <div class="${rankClass} font-extrabold leading-none flex flex-col items-center self-start">
-            <span>${card.rank}</span>
-          </div>
-          <div class="${midClass} leading-none self-center">${card.symbol}</div>
-          <div class="${rankClass} font-extrabold leading-none flex flex-col items-center self-end rotate-180">
-            <span>${card.rank}</span>
-          </div>
-        </div>
-      `;
+      return `<div class="playing-card ${card.color} ${size} ${extraClasses}">${badgeHTML}<div class="${rankClass} font-extrabold leading-none flex flex-col items-center self-start"><span>${card.rank}</span></div><div class="${midClass} leading-none self-center">${card.symbol}</div><div class="${rankClass} font-extrabold leading-none flex flex-col items-center self-end rotate-180"><span>${card.rank}</span></div></div>`;
     }
 
-    /*************************************************************************
-     * POKER HAND EVALUATOR (with Wild Joker support)
-     *************************************************************************/
     function eval5NoJoker(cards) {
       const vals = cards.map(c => c.value).sort((a, b) => b - a);
-      const suits = cards.map(c => c.suit);
-      const isFlush = suits.every(s => s === suits[0]);
-
-      // Check straight (including A-2-3-4-5 wheel)
+      const isFlush = cards.every(c => c.suit === cards[0].suit);
       const uniqueVals = [...new Set(vals)];
-      let isStraight = false;
-      let straightHigh = 0;
+      let isStraight = false, straightHigh = 0;
       if (uniqueVals.length === 5) {
-        if (uniqueVals[0] - uniqueVals[4] === 4) {
-          isStraight = true;
-          straightHigh = uniqueVals[0];
-        } else if (uniqueVals[0] === 14 && uniqueVals[1] === 5 && uniqueVals[2] === 4 && uniqueVals[3] === 3 && uniqueVals[4] === 2) {
-          isStraight = true;
-          straightHigh = 5;
-        }
+        if (uniqueVals[0] - uniqueVals[4] === 4) { isStraight = true; straightHigh = uniqueVals[0]; }
+        else if (uniqueVals[0]===14 && uniqueVals[1]===5 && uniqueVals[2]===4 && uniqueVals[3]===3 && uniqueVals[4]===2) { isStraight = true; straightHigh = 5; }
       }
-
-      const counts = {};
-      for (const v of vals) counts[v] = (counts[v] || 0) + 1;
-      const groups = Object.entries(counts)
-        .map(([v, cnt]) => ({ v: Number(v), cnt }))
-        .sort((a, b) => b.cnt - a.cnt || b.v - a.v);
-
-      let rank = 0;
-      let tiebreak = [];
-
-      if (isStraight && isFlush) {
-        rank = straightHigh === 14 ? 9 : 8;
-        tiebreak = [straightHigh];
-      } else if (groups[0].cnt === 4) {
-        rank = 7;
-        tiebreak = [groups[0].v, groups[1].v];
-      } else if (groups[0].cnt === 3 && groups[1].cnt === 2) {
-        rank = 6;
-        tiebreak = [groups[0].v, groups[1].v];
-      } else if (isFlush) {
-        rank = 5;
-        tiebreak = vals;
-      } else if (isStraight) {
-        rank = 4;
-        tiebreak = [straightHigh];
-      } else if (groups[0].cnt === 3) {
-        rank = 3;
-        tiebreak = [groups[0].v, ...groups.slice(1).map(g => g.v).sort((a,b)=>b-a)];
-      } else if (groups[0].cnt === 2 && groups[1].cnt === 2) {
-        const pairVals = [groups[0].v, groups[1].v].sort((a,b)=>b-a);
-        rank = 2;
-        tiebreak = [...pairVals, groups[2].v];
-      } else if (groups[0].cnt === 2) {
-        rank = 1;
-        tiebreak = [groups[0].v, ...groups.slice(1).map(g => g.v).sort((a,b)=>b-a)];
-      } else {
-        rank = 0;
-        tiebreak = vals;
-      }
-
+      const counts = {}; for (const v of vals) counts[v] = (counts[v] || 0) + 1;
+      const groups = Object.entries(counts).map(([v, cnt]) => ({ v: Number(v), cnt })).sort((a, b) => b.cnt - a.cnt || b.v - a.v);
+      let rank = 0, tiebreak = [];
+      if (isStraight && isFlush) { rank = straightHigh === 14 ? 9 : 8; tiebreak = [straightHigh]; }
+      else if (groups[0].cnt === 4) { rank = 7; tiebreak = [groups[0].v, groups[1].v]; }
+      else if (groups[0].cnt === 3 && groups[1].cnt === 2) { rank = 6; tiebreak = [groups[0].v, groups[1].v]; }
+      else if (isFlush) { rank = 5; tiebreak = vals; }
+      else if (isStraight) { rank = 4; tiebreak = [straightHigh]; }
+      else if (groups[0].cnt === 3) { rank = 3; tiebreak = [groups[0].v, ...groups.slice(1).map(g => g.v).sort((a,b)=>b-a)]; }
+      else if (groups[0].cnt === 2 && groups[1].cnt === 2) { const pv = [groups[0].v, groups[1].v].sort((a,b)=>b-a); rank = 2; tiebreak = [...pv, groups[2].v]; }
+      else if (groups[0].cnt === 2) { rank = 1; tiebreak = [groups[0].v, ...groups.slice(1).map(g => g.v).sort((a,b)=>b-a)]; }
+      else { rank = 0; tiebreak = vals; }
       return { rank, tiebreak, name: HAND_NAMES[rank] };
     }
-
     function compareHands(a, b) {
       if (a.rank !== b.rank) return a.rank - b.rank;
       for (let i = 0; i < Math.max(a.tiebreak.length, b.tiebreak.length); i++) {
@@ -567,81 +761,45 @@
       }
       return 0;
     }
-
     function evaluatePokerHand(cards) {
       const jokers = cards.filter(c => c.isJoker);
       if (jokers.length === 0) return eval5NoJoker(cards);
-
       const nonJokers = cards.filter(c => !c.isJoker);
-      const suitsUsed = [...new Set(nonJokers.map(c => c.suit))];
-      const candidateSuits = suitsUsed.length > 0 ? suitsUsed : ['spades'];
-      // Keep search space tiny & exact: substitute joker(s) with any rank + relevant suit (or extra suit)
-      const testSuit = candidateSuits[0];
+      const testSuit = (nonJokers[0] && nonJokers[0].suit) || 'spades';
       const allSubs = [];
-      for (const s of [...new Set([testSuit, 'hearts'])]) {
-        for (let v = 2; v <= 14; v++) {
-          allSubs.push({ suit: s, value: v, isJoker: false });
-        }
-      }
-
+      for (const s of [...new Set([testSuit, 'hearts'])]) for (let v = 2; v <= 14; v++) allSubs.push({ suit: s, value: v, isJoker: false });
       let best = { rank: -1, tiebreak: [], name: 'High Card' };
       if (jokers.length === 1) {
-        for (const sub of allSubs) {
-          const ev = eval5NoJoker([...nonJokers, sub]);
-          if (compareHands(ev, best) > 0) best = ev;
-        }
+        for (const sub of allSubs) { const ev = eval5NoJoker([...nonJokers, sub]); if (compareHands(ev, best) > 0) best = ev; }
       } else {
-        // 2 jokers
-        for (let i = 0; i < allSubs.length; i++) {
-          for (let j = i; j < allSubs.length; j++) {
-            const ev = eval5NoJoker([...nonJokers, allSubs[i], allSubs[j]]);
-            if (compareHands(ev, best) > 0) best = ev;
-          }
+        for (let i = 0; i < allSubs.length; i++) for (let j = i; j < allSubs.length; j++) {
+          const ev = eval5NoJoker([...nonJokers, allSubs[i], allSubs[j]]); if (compareHands(ev, best) > 0) best = ev;
         }
       }
       return best;
     }
 
-    /*************************************************************************
-     * EXACT 6TH-CARD INCOME CALCULATOR
-     *************************************************************************/
     function calculateSixthIncome(sixthCard, bettingFive) {
       if (sixthCard.isJoker) {
-        const faceCount = bettingFive.filter(c => !c.isJoker && ['J','Q','K'].includes(c.rank)).length;
-        const amount = faceCount * 5;
-        return { amount, formula: `Joker: ${faceCount} face card${faceCount===1?'':'s'} × $5 = $${amount}` };
+        const fc = bettingFive.filter(c => !c.isJoker && ['J','Q','K'].includes(c.rank)).length;
+        return { amount: fc * 5, formula: `Joker: ${fc} face card${fc===1?'':'s'} × $5 = $${fc*5}` };
       }
-
       const r = sixthCard.rank;
-      if (r === 'A') {
-        return { amount: 1, formula: `Ace counts as 1 → $1` };
-      }
-      if (['2','3','4','5','6','7','8','9','10'].includes(r)) {
-        const val = Number(r);
-        return { amount: val, formula: `Number ${val} → $${val}` };
-      }
+      if (r === 'A') return { amount: 1, formula: 'Ace counts as 1 → $1' };
+      if (['2','3','4','5','6','7','8','9','10'].includes(r)) { const v = Number(r); return { amount: v, formula: `Number ${v} → $${v}` }; }
       if (r === 'J') {
-        const match = bettingFive.filter(c => !c.isJoker && c.suit === sixthCard.suit).length;
-        const amount = match * 2;
-        return { amount, formula: `Jack (${sixthCard.symbol}): ${match} matching suit × $2 = $${amount}` };
+        const m = bettingFive.filter(c => !c.isJoker && c.suit === sixthCard.suit).length;
+        return { amount: m * 2, formula: `Jack (${sixthCard.symbol}): ${m} matching suit × $2 = $${m*2}` };
       }
       if (r === 'Q') {
-        const uniqueSuits = new Set(bettingFive.filter(c => !c.isJoker).map(c => c.suit)).size;
-        const amount = uniqueSuits * 3;
-        return { amount, formula: `Queen: ${uniqueSuits} different suit${uniqueSuits===1?'':'s'} × $3 = $${amount}` };
+        const u = new Set(bettingFive.filter(c => !c.isJoker).map(c => c.suit)).size;
+        return { amount: u * 3, formula: `Queen: ${u} different suit${u===1?'':'s'} × $3 = $${u*3}` };
       }
       if (r === 'K') {
-        // Numbered cards: A=1, 2-10=face value; J/Q/K excluded
-        const nums = bettingFive
-          .filter(c => !c.isJoker && (c.rank === 'A' || ['2','3','4','5','6','7','8','9','10'].includes(c.rank)))
-          .map(c => c.rank === 'A' ? 1 : Number(c.rank));
-        if (nums.length === 0) {
-          return { amount: 0, formula: `King: no numbered cards → $0` };
-        }
-        const hi = Math.max(...nums);
-        const lo = Math.min(...nums);
-        const amount = hi + lo;
-        return { amount, formula: `King: high (${hi}) + low (${lo}) = $${amount}` };
+        const nums = bettingFive.filter(c => !c.isJoker && (c.rank === 'A' || ['2','3','4','5','6','7','8','9','10'].includes(c.rank))).map(c => c.rank === 'A' ? 1 : Number(c.rank));
+        if (!nums.length) return { amount: 0, formula: 'King: no numbered cards → $0' };
+        const hi = Math.max(...nums), lo = Math.min(...nums);
+        return { amount: hi + lo, formula: `King: high (${hi}) + low (${lo}) = $${hi+lo}` };
       }
       return { amount: 0, formula: '$0' };
     }
@@ -651,28 +809,32 @@
      *************************************************************************/
     const WIN_THRESHOLD = 500;
     const START_CHIPS = 50;
-
     let state = null;
+    let lastScoreCalc = null;
 
-    function createInitialState() {
+    function createInitialState(isOnline = false) {
+      const names = isOnline && online.seats.every(Boolean)
+        ? online.seats.map(s => s.name)
+        : ['You', 'Alice', 'Bob', 'Charlie'];
+      const isHumanFlags = isOnline && online.seats.every(Boolean)
+        ? online.seats.map(s => !s.isBot)
+        : [true, false, false, false];
       return {
+        isOnline,
         round: 1,
         pick: 1,
-        eyeballPlayer: 0, // rotates clockwise: 0 -> 1 -> 2 -> 3 -> 0
-        passDir: 1,       // 1 = left/clockwise (red), -1 = right/counter-clockwise (black)
-        phase: 'DRAFT',   // DRAFT | BETTING | CHOOSE_INCOME | SHOWDOWN | GAME_OVER
+        eyeballPlayer: 0,
+        passDir: 1,
+        phase: 'DRAFT',
         pot: 0,
         currentBet: 0,
-        betTurnIndex: 0,
         betQueue: [],
-        pendingRevealCard: null,
         selectedIncomeCardId: null,
-        players: [
-          { id: 0, name: 'You',     isHuman: true,  chips: START_CHIPS, hand: [], drafted: [], folded: false, roundBet: 0, bubble: '' },
-          { id: 1, name: 'Alice',   isHuman: false, chips: START_CHIPS, hand: [], drafted: [], folded: false, roundBet: 0, bubble: '' },
-          { id: 2, name: 'Bob',     isHuman: false, chips: START_CHIPS, hand: [], drafted: [], folded: false, roundBet: 0, bubble: '' },
-          { id: 3, name: 'Charlie', isHuman: false, chips: START_CHIPS, hand: [], drafted: [], folded: false, roundBet: 0, bubble: '' }
-        ]
+        players: [0,1,2,3].map(id => ({
+          id, name: names[id], isHuman: isHumanFlags[id], chips: START_CHIPS,
+          hand: [], drafted: [], folded: false, roundBet: 0, bubble: '',
+          bestHandRank: 0, bestHandPot: 0, biggestPot: 0
+        }))
       };
     }
 
@@ -682,7 +844,6 @@
       row.innerHTML = html;
       el.prepend(row);
     }
-
     function showToast(text, duration = 2200) {
       const el = document.getElementById('table-toast');
       el.textContent = text;
@@ -693,53 +854,34 @@
       el._timer = setTimeout(() => el.classList.add('hidden'), duration);
     }
 
-    /*************************************************************************
-     * ROUND & DRAFT FLOW
-     *************************************************************************/
-    function startNewGame() {
-      state = createInitialState();
+    function startNewGame(isOnline = false) {
+      state = createInitialState(isOnline);
+      lastScoreCalc = null;
       document.getElementById('action-log').innerHTML = '';
       document.getElementById('modal-gameover').classList.add('hidden');
       document.getElementById('modal-showdown').classList.add('hidden');
-      logMsg(`<span class="text-amber-300 font-semibold">New game started!</span> Everyone starts with $50. First to finish a round with $${WIN_THRESHOLD} or more triggers the endgame—most money wins!`);
+      logMsg(`<span class="text-amber-300 font-semibold">${isOnline ? 'Online Table' : 'Local Game'} started!</span> First to $${WIN_THRESHOLD}+ triggers endgame.`);
       startRound();
     }
 
     function startRound() {
       const deck = buildDeck();
-      state.pick = 1;
-      state.pot = 0;
-      state.currentBet = 0;
-      state.passDir = 1;
-      state.phase = 'DRAFT';
-      state.selectedIncomeCardId = null;
-
-      for (const p of state.players) {
-        p.hand = deck.splice(0, 7);
-        p.drafted = [];
-        p.folded = false;
-        p.roundBet = 0;
-        p.bubble = '';
-      }
-
-      logMsg(`<span class="text-emerald-300 font-bold">— Round ${state.round} —</span> 7 cards dealt. Eyeball is on <strong class="text-amber-300">${state.players[state.eyeballPlayer].name}</strong>.`);
+      state.pick = 1; state.pot = 0; state.currentBet = 0; state.passDir = 1;
+      state.phase = 'DRAFT'; state.selectedIncomeCardId = null;
+      for (const p of state.players) { p.hand = deck.splice(0, 7); p.drafted = []; p.folded = false; p.roundBet = 0; p.bubble = ''; }
+      logMsg(`<span class="text-emerald-300 font-bold">— Round ${state.round} —</span> Eyeball is on <strong class="text-amber-300">${state.players[state.eyeballPlayer].name}</strong>.`);
       renderAll();
+      broadcastState();
     }
 
     function aiChooseDraftCard(player) {
-      // Slightly smart heuristic: prefer higher rank, pairs, or matching suits
-      const draftedRanks = {};
-      const draftedSuits = {};
-      for (const d of player.drafted) {
-        draftedRanks[d.card.rank] = (draftedRanks[d.card.rank] || 0) + 1;
-        draftedSuits[d.card.suit] = (draftedSuits[d.card.suit] || 0) + 1;
-      }
-      let bestIdx = 0;
-      let bestScore = -1;
+      const dr = {}, ds = {};
+      for (const d of player.drafted) { dr[d.card.rank] = (dr[d.card.rank]||0)+1; ds[d.card.suit] = (ds[d.card.suit]||0)+1; }
+      let bestIdx = 0, bestScore = -1;
       player.hand.forEach((c, idx) => {
         let sc = c.isJoker ? 16 : c.value;
-        if (draftedRanks[c.rank]) sc += 6 * draftedRanks[c.rank];
-        if (draftedSuits[c.suit]) sc += 2.2 * draftedSuits[c.suit];
+        if (dr[c.rank]) sc += 6 * dr[c.rank];
+        if (ds[c.suit]) sc += 2.2 * ds[c.suit];
         sc += Math.random() * 1.8;
         if (sc > bestScore) { bestScore = sc; bestIdx = idx; }
       });
@@ -751,208 +893,118 @@
       const human = state.players[0];
       const idx = human.hand.findIndex(c => c.id === cardId);
       if (idx === -1) return;
-
       sfxCard();
-      let revealedCard = null;
-      let revealedPlayer = null;
-      let jokerTriggered = false;
-
-      // Simultaneous picks for all 4 players
+      let revealedCard = null, revealedPlayer = null, jokerTriggered = false;
       for (const p of state.players) {
-        const pickIdx = p.isHuman ? idx : aiChooseDraftCard(p);
+        const pickIdx = p.id === 0 ? idx : aiChooseDraftCard(p);
         const [picked] = p.hand.splice(pickIdx, 1);
         const isEyeball = p.id === state.eyeballPlayer;
         p.drafted.push({ card: picked, locked: isEyeball });
-
         if (isEyeball) {
-          revealedCard = picked;
-          revealedPlayer = p;
-          if (picked.isJoker) {
-            jokerTriggered = true;
-          } else {
-            state.passDir = picked.color === 'red' ? 1 : -1;
-          }
+          revealedCard = picked; revealedPlayer = p;
+          if (picked.isJoker) jokerTriggered = true;
+          else state.passDir = picked.color === 'red' ? 1 : -1;
         }
       }
-
-      // Announce Eyeball Reveal
       if (revealedCard && revealedPlayer) {
-        const dirText = revealedCard.isJoker
-          ? 'JOKER RESHUFFLE!'
-          : (revealedCard.color === 'red' ? 'Red → Pass LEFT' : 'Black → Pass RIGHT');
+        const dirText = revealedCard.isJoker ? 'JOKER RESHUFFLE!' : (revealedCard.color === 'red' ? 'Red → Pass LEFT' : 'Black → Pass RIGHT');
         revealedPlayer.bubble = `👁 ${cardText(revealedCard)}`;
         logMsg(`<span class="text-amber-300 font-semibold">👁 ${revealedPlayer.name}</span> revealed <strong>${cardText(revealedCard)}</strong> (${dirText})`);
-        if (jokerTriggered) {
-          sfxJoker();
-          showToast('🃏 JOKER! Pooling & reshuffling all hands!', 2500);
-        } else {
-          sfxEyeball();
-          showToast(`👁 ${revealedPlayer.name} revealed ${cardText(revealedCard)} — ${dirText}`, 2000);
-        }
+        if (jokerTriggered) { sfxJoker(); showToast('🃏 JOKER! Pooling & reshuffling all hands!', 2500); }
+        else { sfxEyeball(); showToast(`👁 ${revealedPlayer.name} revealed ${cardText(revealedCard)} — ${dirText}`, 2000); }
       }
-
-      // Handle Joker Reshuffle OR normal Pass OR discard 7th card
       if (state.pick < 6) {
         if (jokerTriggered) {
-          const pool = [];
-          for (const p of state.players) {
-            pool.push(...p.hand);
-            p.hand = [];
-          }
-          const shuffled = shuffle(pool);
-          const perPlayer = Math.floor(shuffled.length / 4);
-          for (const p of state.players) {
-            p.hand = shuffled.splice(0, perPlayer);
-          }
+          const pool = []; for (const p of state.players) { pool.push(...p.hand); p.hand = []; }
+          const shuffled = shuffle(pool), per = Math.floor(shuffled.length / 4);
+          for (const p of state.players) p.hand = shuffled.splice(0, per);
           logMsg('<span class="text-amber-200 font-semibold">All remaining undrafted hands were shuffled &amp; re-dealt!</span>');
         } else {
-          // Pass remaining hands
-          const handsCopy = state.players.map(p => p.hand);
-          for (let i = 0; i < 4; i++) {
-            // Left (clockwise) around table: 0 -> 1 -> 2 -> 3 -> 0
-            const fromIdx = (i - state.passDir + 4) % 4;
-            state.players[i].hand = handsCopy[fromIdx];
-          }
+          const copy = state.players.map(p => p.hand);
+          for (let i = 0; i < 4; i++) state.players[i].hand = copy[(i - state.passDir + 4) % 4];
         }
       } else {
-        // Pick 6 complete — discard the 7th card automatically
         for (const p of state.players) p.hand = [];
         logMsg('<span class="text-stone-400">7th card discarded. All players have 6 drafted cards.</span>');
       }
-
-      // Start Betting Round triggered by the Eyeball reveal
       startBettingRound();
     }
 
-    /*************************************************************************
-     * BETTING PHASE
-     *************************************************************************/
     function startBettingRound() {
-      state.phase = 'BETTING';
-      state.currentBet = 0;
+      state.phase = 'BETTING'; state.currentBet = 0;
       for (const p of state.players) p.roundBet = 0;
-
-      // Betting starts with Eyeball player and goes clockwise
       state.betQueue = [];
       for (let i = 0; i < 4; i++) {
         const pid = (state.eyeballPlayer + i) % 4;
         if (!state.players[pid].folded) state.betQueue.push(pid);
       }
-
       renderAll();
+      broadcastState();
       advanceBettingQueue();
     }
 
     function advanceBettingQueue() {
-      // Check if only 1 player remains active (still finish drafting if picks left, just skip further bets)
-      const activePlayers = state.players.filter(p => !p.folded);
-      if (activePlayers.length <= 1 || state.betQueue.length === 0) {
-        finishBettingRound();
-        return;
-      }
-
-      const nextPid = state.betQueue[0];
-      const player = state.players[nextPid];
-      if (player.folded) {
-        state.betQueue.shift();
-        advanceBettingQueue();
-        return;
-      }
-
-      if (player.isHuman) {
-        renderAll();
-      } else {
-        setTimeout(() => runAiBet(player), 650);
-      }
+      const active = state.players.filter(p => !p.folded);
+      if (active.length <= 1 || state.betQueue.length === 0) { finishBettingRound(); return; }
+      const player = state.players[state.betQueue[0]];
+      if (player.folded) { state.betQueue.shift(); advanceBettingQueue(); return; }
+      if (player.id === 0) { renderAll(); broadcastState(); }
+      else setTimeout(() => runAiBet(player), 650);
     }
 
     function applyBetAction(player, action, raiseAmount = 0) {
       const toCall = Math.max(0, state.currentBet - player.roundBet);
-
       if (action === 'FOLD') {
-        player.folded = true;
-        player.bubble = 'Fold';
+        player.folded = true; player.bubble = 'Fold';
         logMsg(`<span class="text-stone-400">${player.name} folded.</span>`);
       } else if (action === 'CHECK_CALL') {
         const pay = Math.min(toCall, player.chips);
-        player.chips -= pay;
-        player.roundBet += pay;
-        state.pot += pay;
+        player.chips -= pay; player.roundBet += pay; state.pot += pay;
         if (pay > 0) sfxChip();
         player.bubble = pay > 0 ? `Calls $${pay}` : 'Checks';
         logMsg(`${player.name} ${pay > 0 ? `called <strong class="text-amber-300">$${pay}</strong>` : 'checked'}.`);
       } else if (action === 'RAISE') {
         const actualRaise = Math.min(raiseAmount, Math.max(0, player.chips - toCall));
         const totalPay = toCall + actualRaise;
-        player.chips -= totalPay;
-        player.roundBet += totalPay;
-        state.pot += totalPay;
+        player.chips -= totalPay; player.roundBet += totalPay; state.pot += totalPay;
         state.currentBet = Math.max(state.currentBet, player.roundBet);
         if (totalPay > 0) sfxChip();
         player.bubble = actualRaise > 0 ? `Raises +$${actualRaise}` : (totalPay > 0 ? `All-In $${totalPay}` : 'Checks');
-        logMsg(
-          actualRaise > 0
-            ? `${player.name} <strong class="text-emerald-300">raised +$${actualRaise}</strong> (pot $${state.pot}).`
-            : `${player.name} ${totalPay > 0 ? `went all-in for <strong class="text-amber-300">$${totalPay}</strong>` : 'checked'}.`
-        );
-
-        // Only re-open betting if the player actually raised more than $0
+        logMsg(actualRaise > 0 ? `${player.name} <strong class="text-emerald-300">raised +$${actualRaise}</strong> (pot $${state.pot}).` : `${player.name} ${totalPay>0?`all-in $${totalPay}`:'checked'}.`);
         if (actualRaise > 0) {
           state.betQueue = [];
           for (let i = 1; i < 4; i++) {
-            const otherId = (player.id + i) % 4;
-            if (!state.players[otherId].folded && state.players[otherId].chips > 0) {
-              state.betQueue.push(otherId);
-            }
+            const oid = (player.id + i) % 4;
+            if (!state.players[oid].folded && state.players[oid].chips > 0) state.betQueue.push(oid);
           }
-          renderAll();
-          advanceBettingQueue();
-          return;
+          renderAll(); broadcastState(); advanceBettingQueue(); return;
         }
       }
-
       state.betQueue.shift();
-      renderAll();
-      advanceBettingQueue();
+      renderAll(); broadcastState(); advanceBettingQueue();
     }
 
     function runAiBet(bot) {
       if (state.phase !== 'BETTING') return;
       const toCall = Math.max(0, state.currentBet - bot.roundBet);
-      // Evaluate current drafted strength roughly
       const cards = bot.drafted.map(d => d.card);
       const hasJoker = cards.some(c => c.isJoker);
-      const counts = {};
-      cards.forEach(c => { counts[c.rank] = (counts[c.rank] || 0) + 1; });
-      const maxSame = Math.max(...Object.values(counts));
-      const strength = (hasJoker ? 2 : 0) + maxSame + Math.random() * 1.2;
-
-      if (toCall >= 15 && strength < 2.2 && bot.chips > toCall) {
-        applyBetAction(bot, 'FOLD');
-      } else if (strength > 3.2 && bot.chips > toCall + 5 && state.currentBet < 20 && Math.random() < 0.45) {
-        applyBetAction(bot, 'RAISE', 5);
-      } else {
-        applyBetAction(bot, 'CHECK_CALL');
-      }
+      const counts = {}; cards.forEach(c => { counts[c.rank] = (counts[c.rank]||0)+1; });
+      const strength = (hasJoker ? 2 : 0) + Math.max(...Object.values(counts)) + Math.random() * 1.2;
+      if (toCall >= 15 && strength < 2.2 && bot.chips > toCall) applyBetAction(bot, 'FOLD');
+      else if (strength > 3.2 && bot.chips > toCall + 5 && state.currentBet < 20 && Math.random() < 0.45) applyBetAction(bot, 'RAISE', 5);
+      else applyBetAction(bot, 'CHECK_CALL');
     }
 
     function finishBettingRound() {
-      // Move Eyeball clockwise for the next turn
       state.eyeballPlayer = (state.eyeballPlayer + 1) % 4;
-
-      if (state.pick < 6) {
-        state.pick += 1;
-        state.phase = 'DRAFT';
-        renderAll();
-      } else {
-        // All 6 cards drafted! Move to 6th-Card Income selection
+      if (state.pick < 6) { state.pick += 1; state.phase = 'DRAFT'; renderAll(); broadcastState(); }
+      else {
         state.phase = 'CHOOSE_INCOME';
-        // Pre-select the highest-income unlocked card for convenience
         const human = state.players[0];
         const unlocked = human.drafted.filter(d => !d.locked);
         if (unlocked.length > 0) {
-          let bestId = unlocked[0].card.id;
-          let bestInc = -1;
+          let bestId = unlocked[0].card.id, bestInc = -1;
           for (const u of unlocked) {
             const five = human.drafted.filter(d => d.card.id !== u.card.id).map(d => d.card);
             const inc = calculateSixthIncome(u.card, five).amount;
@@ -960,49 +1012,34 @@
           }
           state.selectedIncomeCardId = bestId;
         }
-        renderAll();
+        renderAll(); broadcastState();
       }
     }
 
-    /*************************************************************************
-     * SHOWDOWN & 6TH-CARD INCOME RESOLUTION
-     *************************************************************************/
     function aiChooseSixthCard(player) {
       const unlocked = player.drafted.filter(d => !d.locked);
-      let bestChoice = unlocked[0].card;
-      let bestScore = -999;
-
+      let best = unlocked[0].card, bestScore = -999;
       for (const u of unlocked) {
         const five = player.drafted.filter(d => d.card.id !== u.card.id).map(d => d.card);
         const inc = calculateSixthIncome(u.card, five).amount;
         const hand = evaluatePokerHand(five);
-        // Weight poker hand higher if still competing for the pot
-        const handWeight = player.folded ? 0 : (hand.rank * 12 + (hand.tiebreak[0] || 0) * 0.4);
-        const totalScore = handWeight + inc;
-        if (totalScore > bestScore) {
-          bestScore = totalScore;
-          bestChoice = u.card;
-        }
+        const sc = (player.folded ? 0 : hand.rank * 12 + (hand.tiebreak[0]||0)*0.4) + inc;
+        if (sc > bestScore) { bestScore = sc; best = u.card; }
       }
-      return bestChoice;
+      return best;
     }
 
     function confirmHumanIncomeChoice() {
       if (state.phase !== 'CHOOSE_INCOME' || !state.selectedIncomeCardId) return;
       state.phase = 'SHOWDOWN';
-
       const results = [];
       for (const p of state.players) {
-        const sixthCard = p.isHuman
-          ? p.drafted.find(d => d.card.id === state.selectedIncomeCardId).card
-          : aiChooseSixthCard(p);
+        const sixthCard = p.id === 0 ? p.drafted.find(d => d.card.id === state.selectedIncomeCardId).card : aiChooseSixthCard(p);
         const bettingFive = p.drafted.filter(d => d.card.id !== sixthCard.id).map(d => d.card);
         const evalHand = evaluatePokerHand(bettingFive);
         const incomeInfo = calculateSixthIncome(sixthCard, bettingFive);
         results.push({ player: p, sixthCard, bettingFive, evalHand, incomeInfo, potWon: 0 });
       }
-
-      // Determine winner(s) among non-folded players
       const eligible = results.filter(r => !r.player.folded);
       let winners = [];
       if (eligible.length > 0) {
@@ -1010,66 +1047,35 @@
         const topHand = eligible[0].evalHand;
         winners = eligible.filter(r => compareHands(r.evalHand, topHand) === 0);
         const share = Math.floor(state.pot / winners.length);
-        const remainder = state.pot - share * winners.length;
+        const rem = state.pot - share * winners.length;
         winners.forEach((w, idx) => {
-          w.potWon = share + (idx === 0 ? remainder : 0);
+          w.potWon = share + (idx === 0 ? rem : 0);
           w.player.chips += w.potWon;
+          if (w.potWon > (w.player.biggestPot || 0)) w.player.biggestPot = w.potWon;
+          if (w.evalHand.rank > (w.player.bestHandRank || 0) || (w.evalHand.rank === w.player.bestHandRank && w.potWon > (w.player.bestHandPot || 0))) {
+            w.player.bestHandRank = w.evalHand.rank;
+            w.player.bestHandPot = w.potWon;
+          }
         });
       }
-
-      // Award 6th-card income to EVERY player (even if folded)
       for (const r of results) {
         r.player.chips += r.incomeInfo.amount;
+        if (r.evalHand.rank > (r.player.bestHandRank || 0)) r.player.bestHandRank = r.evalHand.rank;
       }
-
       sfxWin();
       showShowdownModal(results, winners);
       renderAll();
+      broadcastState();
     }
 
     function showShowdownModal(results, winners) {
       document.getElementById('showdown-title').textContent = `Round ${state.round} Showdown`;
       document.getElementById('showdown-pot-badge').textContent = `Pot $${state.pot}`;
-      const winNames = winners.map(w => w.player.name).join(' & ');
-      document.getElementById('showdown-subtitle').textContent = winners.length > 0
-        ? `${winNames} wins the pot with ${winners[0].evalHand.name}!`
-        : 'All players folded — pot forfeited.';
-
-      const body = document.getElementById('showdown-body');
-      body.innerHTML = results.map(r => {
+      document.getElementById('showdown-subtitle').textContent = winners.length > 0 ? `${winners.map(w=>w.player.name).join(' & ')} wins the pot with ${winners[0].evalHand.name}!` : 'All players folded.';
+      document.getElementById('showdown-body').innerHTML = results.map(r => {
         const isWin = winners.some(w => w.player.id === r.player.id);
-        const cardsHTML = r.bettingFive.map(c => renderCardHTML(c, 'card-sm')).join('');
-        const sixthHTML = renderCardHTML(r.sixthCard, 'card-sm', 'ring-2 ring-emerald-400');
-        return `
-          <div class="rounded-xl p-3 border ${isWin ? 'bg-amber-500/10 border-amber-400' : 'bg-stone-950/70 border-stone-800'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="space-y-1.5">
-              <div class="flex items-center gap-2">
-                <span class="font-bold text-white text-sm">${r.player.name}</span>
-                ${isWin ? '<span class="px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 text-[10px] font-black uppercase">Pot Winner</span>' : ''}
-                ${r.player.folded ? '<span class="px-2 py-0.5 rounded-full bg-stone-700 text-stone-300 text-[10px] font-bold uppercase">Folded</span>' : ''}
-                <span class="text-xs font-semibold text-emerald-300">${r.evalHand.name}</span>
-              </div>
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <div class="flex gap-1">${cardsHTML}</div>
-                <span class="text-stone-500 text-xs font-bold px-1">+</span>
-                <div class="flex items-center gap-1.5">
-                  ${sixthHTML}
-                  <div class="text-[11px] leading-tight">
-                    <div class="text-emerald-400 font-bold">+$${r.incomeInfo.amount} Income</div>
-                    <div class="text-stone-400">${r.incomeInfo.formula}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="text-right shrink-0">
-              ${r.potWon > 0 ? `<div class="text-xs font-bold text-amber-300">Pot +$${r.potWon}</div>` : ''}
-              <div class="text-xs font-bold text-emerald-400">Income +$${r.incomeInfo.amount}</div>
-              <div class="text-sm font-extrabold text-white mt-0.5">Bank: $${r.player.chips}</div>
-            </div>
-          </div>
-        `;
+        return `<div class="rounded-xl p-3 border ${isWin?'bg-amber-500/10 border-amber-400':'bg-stone-950/70 border-stone-800'} flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div class="space-y-1.5"><div class="flex items-center gap-2"><span class="font-bold text-white text-sm">${r.player.name}</span>${isWin?'<span class="px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 text-[10px] font-black uppercase">Pot Winner</span>':''}<span class="text-xs font-semibold text-emerald-300">${r.evalHand.name}</span></div><div class="flex items-center gap-1.5 flex-wrap"><div class="flex gap-1">${r.bettingFive.map(c=>renderCardHTML(c,'card-sm')).join('')}</div><span class="text-stone-500 text-xs font-bold">+</span>${renderCardHTML(r.sixthCard,'card-sm','ring-2 ring-emerald-400')}<div class="text-[11px] leading-tight"><div class="text-emerald-400 font-bold">+$${r.incomeInfo.amount}</div><div class="text-stone-400">${r.incomeInfo.formula}</div></div></div></div><div class="text-right shrink-0">${r.potWon>0?`<div class="text-xs font-bold text-amber-300">Pot +$${r.potWon}</div>`:''}<div class="text-sm font-extrabold text-white mt-0.5">Bank: $${r.player.chips}</div></div></div>`;
       }).join('');
-
       const gameWon = state.players.some(p => p.chips >= WIN_THRESHOLD);
       document.getElementById('btn-next-round').textContent = gameWon ? 'See Final Standings →' : 'Next Round →';
       document.getElementById('modal-showdown').classList.remove('hidden');
@@ -1081,22 +1087,57 @@
       if (gameWon) {
         state.phase = 'GAME_OVER';
         const sorted = [...state.players].sort((a, b) => b.chips - a.chips);
-        document.getElementById('gameover-winner').textContent = `${sorted[0].name} wins the game with $${sorted[0].chips}!`;
+        const winner = sorted[0];
+        document.getElementById('gameover-winner').textContent = `${winner.name} wins with $${winner.chips} in ${state.round} rounds!`;
         document.getElementById('gameover-board').innerHTML = sorted.map((p, i) => `
-          <div class="flex items-center justify-between px-4 py-2.5 rounded-xl border ${i===0 ? 'bg-amber-500/15 border-amber-400' : 'bg-stone-950/70 border-stone-800'}">
-            <div class="flex items-center gap-2.5">
-              <span class="text-sm font-black ${i===0?'text-amber-300':'text-stone-400'}">#${i+1}</span>
-              <span class="font-bold text-white">${p.name}</span>
-            </div>
+          <div class="flex items-center justify-between px-4 py-2.5 rounded-xl border ${i===0?'bg-amber-500/15 border-amber-400':'bg-stone-950/70 border-stone-800'}">
+            <div class="flex items-center gap-2.5"><span class="text-sm font-black ${i===0?'text-amber-300':'text-stone-400'}">#${i+1}</span><span class="font-bold text-white">${p.name}</span></div>
             <span class="font-extrabold text-amber-300">$${p.chips}</span>
           </div>
         `).join('');
+
+        const submitBox = document.getElementById('score-submit-box');
+        if (state.isOnline && winner.id === 0) {
+          lastScoreCalc = computeTop100Score(winner, state.round);
+          document.getElementById('score-breakdown').innerHTML = `
+            <div><strong>Total Score: ${lastScoreCalc.total.toLocaleString()} pts</strong></div>
+            <div>Bankroll: ${lastScoreCalc.bankPts} • Speed (${state.round} rnds): +${lastScoreCalc.speedPts}</div>
+            <div>Best Hand (${lastScoreCalc.bestHandName}): +${lastScoreCalc.handPts} • Pot Bonus: +${lastScoreCalc.potBonus}</div>
+          `;
+          document.getElementById('submit-player-name').value = online.myName || winner.name;
+          document.getElementById('submit-score-status').textContent = '';
+          document.getElementById('btn-submit-score').disabled = false;
+          submitBox.classList.remove('hidden');
+        } else {
+          submitBox.classList.add('hidden');
+        }
         document.getElementById('modal-gameover').classList.remove('hidden');
+        broadcastState();
       } else {
         state.round += 1;
         startRound();
       }
     }
+
+    document.getElementById('btn-submit-score').onclick = async () => {
+      if (!lastScoreCalc || !state) return;
+      const name = document.getElementById('submit-player-name').value.trim() || 'Player';
+      const btn = document.getElementById('btn-submit-score');
+      btn.disabled = true;
+      const okOnline = await saveTop100Score({
+        player_name: name,
+        score: lastScoreCalc.total,
+        final_chips: state.players[0].chips,
+        rounds: state.round,
+        best_hand: lastScoreCalc.bestHandName,
+        best_hand_rank: lastScoreCalc.bestHandRank,
+        biggest_pot: lastScoreCalc.biggestPot,
+        room_code: online.roomCode || null
+      });
+      document.getElementById('submit-score-status').textContent = okOnline
+        ? '✅ Score submitted to the global Top 100!'
+        : '✅ Score saved to your local Top 100!';
+    };
 
     /*************************************************************************
      * RENDERING
@@ -1104,231 +1145,115 @@
     function renderSeat(player) {
       const el = document.getElementById(`seat-${player.id}`);
       const isEyeball = state.eyeballPlayer === player.id;
-      const isHuman = player.isHuman;
-
-      const eyeBadge = isEyeball
-        ? `<span class="eyeball-glow w-6 h-6 rounded-full flex items-center justify-center text-xs border border-amber-100 shrink-0" title="Eyeball Token">👁</span>`
-        : '';
-
-      const bubbleHTML = player.bubble
-        ? `<span class="animate-pop px-2 py-0.5 rounded-full bg-stone-950/95 border border-amber-400/60 text-amber-200 text-[10px] font-bold whitespace-nowrap">${player.bubble}</span>`
-        : '';
-
-      // Drafted cards display
+      const isMe = player.id === 0;
+      const eyeBadge = isEyeball ? `<span class="eyeball-glow w-6 h-6 rounded-full flex items-center justify-center text-xs border border-amber-100 shrink-0">👁</span>` : '';
+      const bubbleHTML = player.bubble ? `<span class="animate-pop px-2 py-0.5 rounded-full bg-stone-950/95 border border-amber-400/60 text-amber-200 text-[10px] font-bold whitespace-nowrap">${player.bubble}</span>` : '';
       const draftedHTML = player.drafted.map(d => {
-        if (isHuman || d.locked || state.phase === 'SHOWDOWN') {
-          const lockBadge = d.locked
-            ? `<div class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-400 text-stone-950 flex items-center justify-center text-[9px] font-black shadow" title="Locked by Eyeball">🔒</div>`
-            : '';
-          return renderCardHTML(d.card, isHuman ? 'card-md' : 'card-sm', d.locked ? 'locked-card' : '', lockBadge);
+        if (isMe || d.locked || state.phase === 'SHOWDOWN') {
+          const lockBadge = d.locked ? `<div class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-400 text-stone-950 flex items-center justify-center text-[9px] font-black shadow">🔒</div>` : '';
+          return renderCardHTML(d.card, isMe ? 'card-md' : 'card-sm', d.locked ? 'locked-card' : '', lockBadge);
         }
-        // Hidden card back for bot undrafted/unrevealed cards
         return `<div class="card-sm rounded-md bg-gradient-to-br from-blue-900 to-indigo-950 border border-blue-400/40 shadow"></div>`;
       }).join('');
-
-      el.innerHTML = `
-        <div class="flex items-center gap-1.5 flex-wrap justify-center">
-          ${eyeBadge}
-          <div class="px-2.5 py-1 rounded-full bg-stone-950/85 border ${isEyeball ? 'border-amber-400' : 'border-stone-700'} flex items-center gap-2 text-xs">
-            <span class="font-bold ${player.folded ? 'text-stone-500 line-through' : 'text-white'}">${player.name}</span>
-            <span class="font-extrabold text-amber-300">$${player.chips}</span>
-          </div>
-          ${bubbleHTML}
-        </div>
-        <div class="flex items-center justify-center gap-1 flex-wrap min-h-[46px] sm:min-h-[60px]">
-          ${draftedHTML || `<span class="text-[11px] text-emerald-200/50 italic">No drafted cards</span>`}
-        </div>
-      `;
+      el.innerHTML = `<div class="flex items-center gap-1.5 flex-wrap justify-center">${eyeBadge}<div class="px-2.5 py-1 rounded-full bg-stone-950/85 border ${isEyeball?'border-amber-400':'border-stone-700'} flex items-center gap-2 text-xs"><span class="font-bold ${player.folded?'text-stone-500 line-through':'text-white'}">${player.name}</span><span class="font-extrabold text-amber-300">$${player.chips}</span></div>${bubbleHTML}</div><div class="flex items-center justify-center gap-1 flex-wrap min-h-[46px] sm:min-h-[60px]">${draftedHTML||'<span class="text-[11px] text-emerald-200/50 italic">No drafted cards</span>'}</div>`;
     }
 
     function renderActionDock() {
       const dock = document.getElementById('action-dock');
-
       if (state.phase === 'DRAFT') {
-        const human = state.players[0];
-        const isEyeball = state.eyeballPlayer === 0;
-        const cardsHTML = human.hand.map(c => renderCardHTML(c, 'card-lg', 'selectable')).join('');
-
-        dock.innerHTML = `
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-3">
-            <div class="flex items-center gap-2">
-              <span class="text-xs sm:text-sm font-bold text-white">Your Passing Hand (${human.hand.length} cards)</span>
-              ${isEyeball ? `<span class="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400 text-amber-300 text-[10px] font-bold">👁 YOU REVEAL &amp; LOCK</span>` : ''}
-            </div>
-            <span class="text-[11px] text-stone-400">Tap a card to draft it</span>
-          </div>
-          <div class="flex items-center justify-center gap-1.5 sm:gap-2.5 flex-wrap py-1" id="draft-hand-row">
-            ${cardsHTML}
-          </div>
-        `;
-        // Attach click listeners
-        const row = document.getElementById('draft-hand-row');
-        Array.from(row.children).forEach((cardEl, idx) => {
-          cardEl.addEventListener('click', () => handleHumanDraftPick(human.hand[idx].id));
-        });
+        const human = state.players[0], isEyeball = state.eyeballPlayer === 0;
+        dock.innerHTML = `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-3"><div class="flex items-center gap-2"><span class="text-xs sm:text-sm font-bold text-white">Your Passing Hand (${human.hand.length} cards)</span>${isEyeball?'<span class="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400 text-amber-300 text-[10px] font-bold">👁 YOU REVEAL &amp; LOCK</span>':''}</div><span class="text-[11px] text-stone-400">Tap a card to draft it</span></div><div class="flex items-center justify-center gap-1.5 sm:gap-2.5 flex-wrap py-1" id="draft-hand-row">${human.hand.map(c=>renderCardHTML(c,'card-lg','selectable')).join('')}</div>`;
+        Array.from(document.getElementById('draft-hand-row').children).forEach((el, idx) => el.addEventListener('click', () => handleHumanDraftPick(human.hand[idx].id)));
         return;
       }
-
       if (state.phase === 'BETTING') {
         const activeId = state.betQueue[0];
-        if (activeId !== 0) {
-          const botName = state.players[activeId]?.name || 'Bot';
-          dock.innerHTML = `
-            <div class="py-5 text-center text-sm text-amber-200 font-semibold">
-              Waiting for <span class="font-bold text-white">${botName}</span> to act...
-            </div>
-          `;
-          return;
-        }
-        const human = state.players[0];
-        const toCall = Math.max(0, state.currentBet - human.roundBet);
-        const canRaise5 = human.chips >= toCall + 5;
-        const canRaise10 = human.chips >= toCall + 10;
-        const canRaise20 = human.chips >= toCall + 20;
-        const callLabel = toCall > 0
-          ? (human.chips <= toCall ? `All-In $${human.chips}` : `Call $${toCall}`)
-          : 'Check';
-        dock.innerHTML = `
-          <div class="flex flex-col items-center gap-3 py-1">
-            <div class="text-xs sm:text-sm font-bold text-amber-300">
-              Your Betting Action ${toCall > 0 ? `(To Call: $${toCall})` : '(Check or Bet)'}
-            </div>
-            <div class="flex items-center justify-center gap-2 flex-wrap">
-              <button id="act-check" class="px-4 py-2 rounded-full bg-stone-700 hover:bg-stone-600 text-white font-bold text-xs sm:text-sm transition">
-                ${callLabel}
-              </button>
-              <button id="act-r5" ${canRaise5 ? '' : 'disabled'} class="btn-gold px-4 py-2 rounded-full font-extrabold text-xs sm:text-sm transition">
-                Raise +$5
-              </button>
-              <button id="act-r10" ${canRaise10 ? '' : 'disabled'} class="btn-gold px-4 py-2 rounded-full font-extrabold text-xs sm:text-sm transition">
-                Raise +$10
-              </button>
-              <button id="act-r20" ${canRaise20 ? '' : 'disabled'} class="btn-gold px-4 py-2 rounded-full font-extrabold text-xs sm:text-sm transition">
-                Raise +$20
-              </button>
-              <button id="act-fold" class="px-4 py-2 rounded-full bg-red-900/80 hover:bg-red-800 border border-red-500/50 text-red-100 font-bold text-xs sm:text-sm transition">
-                Fold
-              </button>
-            </div>
-          </div>
-        `;
-        document.getElementById('act-check').onclick = () => applyBetAction(human, 'CHECK_CALL');
-        document.getElementById('act-r5').onclick = () => applyBetAction(human, 'RAISE', 5);
-        document.getElementById('act-r10').onclick = () => applyBetAction(human, 'RAISE', 10);
-        document.getElementById('act-r20').onclick = () => applyBetAction(human, 'RAISE', 20);
-        document.getElementById('act-fold').onclick = () => applyBetAction(human, 'FOLD');
+        if (activeId !== 0) { dock.innerHTML = `<div class="py-5 text-center text-sm text-amber-200 font-semibold">Waiting for <span class="font-bold text-white">${state.players[activeId]?.name||'Bot'}</span> to act…</div>`; return; }
+        const h = state.players[0], toCall = Math.max(0, state.currentBet - h.roundBet);
+        const callLabel = toCall > 0 ? (h.chips <= toCall ? `All-In $${h.chips}` : `Call $${toCall}`) : 'Check';
+        dock.innerHTML = `<div class="flex flex-col items-center gap-3 py-1"><div class="text-xs sm:text-sm font-bold text-amber-300">Your Betting Action ${toCall>0?`(To Call: $${toCall})`:'(Check or Bet)'}</div><div class="flex items-center justify-center gap-2 flex-wrap"><button id="act-check" class="px-4 py-2 rounded-full bg-stone-700 hover:bg-stone-600 text-white font-bold text-xs sm:text-sm transition">${callLabel}</button><button id="act-r5" ${h.chips>=toCall+5?'':'disabled'} class="btn-gold px-4 py-2 rounded-full font-extrabold text-xs sm:text-sm transition">Raise +$5</button><button id="act-r10" ${h.chips>=toCall+10?'':'disabled'} class="btn-gold px-4 py-2 rounded-full font-extrabold text-xs sm:text-sm transition">Raise +$10</button><button id="act-r20" ${h.chips>=toCall+20?'':'disabled'} class="btn-gold px-4 py-2 rounded-full font-extrabold text-xs sm:text-sm transition">Raise +$20</button><button id="act-fold" class="px-4 py-2 rounded-full bg-red-900/80 hover:bg-red-800 border border-red-500/50 text-red-100 font-bold text-xs sm:text-sm transition">Fold</button></div></div>`;
+        document.getElementById('act-check').onclick = () => applyBetAction(h, 'CHECK_CALL');
+        document.getElementById('act-r5').onclick = () => applyBetAction(h, 'RAISE', 5);
+        document.getElementById('act-r10').onclick = () => applyBetAction(h, 'RAISE', 10);
+        document.getElementById('act-r20').onclick = () => applyBetAction(h, 'RAISE', 20);
+        document.getElementById('act-fold').onclick = () => applyBetAction(h, 'FOLD');
         return;
       }
-
       if (state.phase === 'CHOOSE_INCOME') {
-        const human = state.players[0];
-        const selectedId = state.selectedIncomeCardId;
-        const selectedObj = human.drafted.find(d => d.card.id === selectedId);
-        let previewHTML = '';
-        if (selectedObj) {
-          const five = human.drafted.filter(d => d.card.id !== selectedId).map(d => d.card);
-          const handEval = evaluatePokerHand(five);
-          const inc = calculateSixthIncome(selectedObj.card, five);
-          previewHTML = `
-            <div class="flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm bg-stone-950/70 border border-emerald-500/40 rounded-xl px-4 py-2">
-              <span class="text-stone-300">Poker Hand: <strong class="text-amber-300">${handEval.name}</strong></span>
-              <span class="text-stone-600">|</span>
-              <span class="text-stone-300">6th Card Income: <strong class="text-emerald-400">+$${inc.amount}</strong> <span class="text-stone-400 text-[11px]">(${inc.formula})</span></span>
-            </div>
-          `;
+        const h = state.players[0], sid = state.selectedIncomeCardId, obj = h.drafted.find(d => d.card.id === sid);
+        let preview = '';
+        if (obj) {
+          const five = h.drafted.filter(d => d.card.id !== sid).map(d => d.card);
+          const he = evaluatePokerHand(five), inc = calculateSixthIncome(obj.card, five);
+          preview = `<div class="flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm bg-stone-950/70 border border-emerald-500/40 rounded-xl px-4 py-2"><span class="text-stone-300">Poker Hand: <strong class="text-amber-300">${he.name}</strong></span><span class="text-stone-600">|</span><span class="text-stone-300">6th Card Income: <strong class="text-emerald-400">+$${inc.amount}</strong> <span class="text-stone-400 text-[11px]">(${inc.formula})</span></span></div>`;
         }
-
-        const cardsHTML = human.drafted.map(d => {
-          const isSelected = d.card.id === selectedId;
-          const badge = d.locked
-            ? `<div class="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full bg-amber-400 text-stone-950 text-[9px] font-black shadow">🔒</div>`
-            : (isSelected ? `<div class="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full bg-emerald-400 text-stone-950 text-[9px] font-black shadow">6th</div>` : '');
-          const cls = d.locked ? 'locked-card card-disabled' : (isSelected ? 'selectable selected-income' : 'selectable');
-          return renderCardHTML(d.card, 'card-lg', cls, badge);
+        const cardsHTML = h.drafted.map(d => {
+          const sel = d.card.id === sid;
+          const badge = d.locked ? '<div class="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full bg-amber-400 text-stone-950 text-[9px] font-black shadow">🔒</div>' : (sel ? '<div class="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full bg-emerald-400 text-stone-950 text-[9px] font-black shadow">6th</div>' : '');
+          return renderCardHTML(d.card, 'card-lg', d.locked ? 'locked-card card-disabled' : (sel ? 'selectable selected-income' : 'selectable'), badge);
         }).join('');
-
-        dock.innerHTML = `
-          <div class="flex flex-col items-center gap-3">
-            <div class="text-center">
-              <div class="text-sm font-extrabold text-emerald-300">Choose Your 6th-Card Income</div>
-              <div class="text-[11px] text-stone-400">Locked Eyeball cards (🔒) must stay in your 5-card betting hand.</div>
-            </div>
-            <div class="flex items-center justify-center gap-2 flex-wrap py-1" id="income-pick-row">
-              ${cardsHTML}
-            </div>
-            ${previewHTML}
-            <button id="btn-confirm-income" class="btn-gold px-7 py-2.5 rounded-full font-extrabold text-sm tracking-wide transition">
-              Lock In &amp; Showdown →
-            </button>
-          </div>
-        `;
-
-        const row = document.getElementById('income-pick-row');
-        Array.from(row.children).forEach((el, idx) => {
-          const d = human.drafted[idx];
-          if (!d.locked) {
-            el.addEventListener('click', () => {
-              state.selectedIncomeCardId = d.card.id;
-              sfxCard();
-              renderActionDock();
-            });
-          }
+        dock.innerHTML = `<div class="flex flex-col items-center gap-3"><div class="text-center"><div class="text-sm font-extrabold text-emerald-300">Choose Your 6th-Card Income</div><div class="text-[11px] text-stone-400">Locked Eyeball cards (🔒) must stay in your 5-card betting hand.</div></div><div class="flex items-center justify-center gap-2 flex-wrap py-1" id="income-pick-row">${cardsHTML}</div>${preview}<button id="btn-confirm-income" class="btn-gold px-7 py-2.5 rounded-full font-extrabold text-sm tracking-wide transition">Lock In &amp; Showdown →</button></div>`;
+        Array.from(document.getElementById('income-pick-row').children).forEach((el, idx) => {
+          const d = h.drafted[idx]; if (!d.locked) el.addEventListener('click', () => { state.selectedIncomeCardId = d.card.id; sfxCard(); renderActionDock(); });
         });
         document.getElementById('btn-confirm-income').onclick = confirmHumanIncomeChoice;
         return;
       }
-
-      dock.innerHTML = `<div class="py-4 text-center text-xs text-stone-400">Round complete.</div>`;
+      dock.innerHTML = '<div class="py-4 text-center text-xs text-stone-400">Round complete.</div>';
     }
 
     function renderAll() {
       document.getElementById('hud-round').textContent = `${state.round}`;
-      document.getElementById('hud-pick').textContent = `${state.pick} / 6`;
+      document.getElementById('hud-pick').textContent = `${state.pick}/6`;
       document.getElementById('hud-pot').textContent = `$${state.pot}`;
       document.getElementById('center-pot').textContent = `$${state.pot}`;
-
-      const dirArrow = document.getElementById('dir-arrow');
-      const dirLabel = document.getElementById('dir-label');
-      const dirPill = document.getElementById('direction-pill');
+      const dp = document.getElementById('direction-pill');
       if (state.passDir === 1) {
-        dirArrow.textContent = '↻';
-        dirLabel.textContent = 'PASS LEFT (RED)';
-        dirPill.className = 'flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-950/70 border border-red-500/40 text-red-200';
+        document.getElementById('dir-arrow').textContent = '↻';
+        document.getElementById('dir-label').textContent = 'PASS LEFT (RED)';
+        dp.className = 'flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-950/70 border border-red-500/40 text-red-200';
       } else {
-        dirArrow.textContent = '↺';
-        dirLabel.textContent = 'PASS RIGHT (BLACK)';
-        dirPill.className = 'flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-stone-900/90 border border-stone-500 text-stone-200';
+        document.getElementById('dir-arrow').textContent = '↺';
+        document.getElementById('dir-label').textContent = 'PASS RIGHT (BLACK)';
+        dp.className = 'flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-stone-900/90 border border-stone-500 text-stone-200';
       }
-
-      const phaseMap = {
+      const pm = {
         DRAFT: ['Drafting Phase', 'Pick 1 card from your hand to keep.'],
         BETTING: ['Betting Round', 'Eyeball revealed! Check, call, raise, or fold.'],
         CHOOSE_INCOME: ['6th-Card Income', 'Select 1 unlocked card for income.'],
-        SHOWDOWN: ['Showdown', 'Comparing 5-card poker hands...'],
+        SHOWDOWN: ['Showdown', 'Comparing 5-card poker hands…'],
         GAME_OVER: ['Game Over', 'Thanks for playing Eyeball Draft!']
-      };
-      const [pTitle, pSub] = phaseMap[state.phase] || ['', ''];
-      document.getElementById('phase-banner').textContent = pTitle;
-      document.getElementById('status-subtext').textContent = pSub;
-
+      }[state.phase] || ['', ''];
+      document.getElementById('phase-banner').textContent = pm[0];
+      document.getElementById('status-subtext').textContent = pm[1];
       for (const p of state.players) renderSeat(p);
       renderActionDock();
     }
 
     /*************************************************************************
-     * EVENT LISTENERS & INIT
+     * INIT & URL PARAMS (?table=CODE or ?leaderboard=1)
      *************************************************************************/
+    document.getElementById('btn-online-lobby').onclick = () => openLobbyModal();
+    document.getElementById('btn-close-lobby').onclick = () => document.getElementById('modal-lobby').classList.add('hidden');
+    document.getElementById('btn-top100').onclick = openTop100Modal;
+    document.getElementById('btn-close-top100').onclick = () => document.getElementById('modal-top100').classList.add('hidden');
     document.getElementById('btn-rules').onclick = () => document.getElementById('modal-rules').classList.remove('hidden');
     document.getElementById('btn-close-rules').onclick = () => document.getElementById('modal-rules').classList.add('hidden');
     document.getElementById('btn-next-round').onclick = nextRoundOrEnd;
-    document.getElementById('btn-play-again').onclick = startNewGame;
+    document.getElementById('btn-play-again').onclick = () => startNewGame(online.active);
     document.getElementById('btn-mute').onclick = () => {
       soundMuted = !soundMuted;
       document.getElementById('icon-sound-on').classList.toggle('hidden', soundMuted);
       document.getElementById('icon-sound-off').classList.toggle('hidden', !soundMuted);
     };
 
-    window.addEventListener('load', startNewGame);
+    window.addEventListener('load', () => {
+      startNewGame(false);
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('leaderboard') === '1') openTop100Modal();
+      const tbl = params.get('table');
+      if (tbl) openLobbyModal(tbl);
+    });
   </script>
 </body>
 </html>
