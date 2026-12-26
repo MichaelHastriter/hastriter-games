@@ -20,6 +20,7 @@ const games=[
 {id:'hollywood',title:'Hollywood Empire',category:'Movie studio simulation',symbol:'🎬',description:'Produce historic movies, build famous careers, and grow a studio across more than a century.',color1:'#593747',color2:'#9f5960',live:true,play:PREFIX+'hollywood-empire-online/',score:PREFIX+'hollywood-empire-online/leaderboard.html'},
 {id:'redwall',title:'Redwall RPG',category:'Solo strategy RPG',symbol:'🐭',description:'Lead a woodland army, raise a vermin horde or hunt relics in Briarhold Chronicles. Single player with a shared Top 100.',color1:'#58322b',color2:'#237054',live:true,play:PREFIX+'hastriter-games/redwall.html',score:PREFIX+'hastriter-games/redwall.html?leaderboard=1'},
 {id:'trail',title:'Trail to Eagle',category:'Scouting strategy',symbol:'🦅',description:'Advance from Bobcat to Eagle, compete for camp seats, build merit badge synergies, and finish before age eighteen.',color1:'#315c54',color2:'#bfa25b',live:true,play:PREFIX+'hastriter-games/trail-to-eagle.html',score:PREFIX+'hastriter-games/trail-to-eagle.html?leaderboard=1'},
+{id:'eyeball',title:'Eyeball Draft',category:'Draft & bet poker',symbol:'👁',description:'Draft a 54-card deck with suit-driven passing, Joker reshuffles, rotating Eyeball reveals, and 6th-card income. First to $500+ triggers endgame.',color1:'#233b4d',color2:'#c27d38',live:true,play:PREFIX+'hastriter-games/eyeball_draft.html'},
 {id:'paperclip',title:'Paperclip to Penthouse',category:'Trading & negotiation',symbol:'📎',description:'Trade up from a humble paperclip, negotiate with rivals, and chase fortune.',color1:'#344e60',color2:'#587b93',live:false},
 {id:'airforce',title:'Air Force Organization Quiz',category:'Knowledge challenge',symbol:'✈',description:'Identify real Air Force units, their parent organizations, and their subordinate units.',color1:'#284e63',color2:'#2b8993',live:false}
 ];
@@ -65,8 +66,8 @@ async function loadTop100(game){
   state.textContent=game==='marriages'?'Stable Marriages Top 100 · player-reported final scores.':'Stable Kingdoms Top 100 loaded from the existing completed-game records.';
  }catch(e){if(req!==scoresRequest||$('lbStatus')!==state)return;state.textContent='Could not load rankings: '+e.message;res.innerHTML='<p class="notice">Try Refresh rankings or use the Play Game link. Your existing game data has not been changed.</p>'}
 }
-const repos={redwall:'hastriter-games',trail:'hastriter-games',stable:'stable-kingdoms',marriages:'stable-kingdoms',farm:'farm-roll',scripture:'scripture-battle'};
-const sourceFiles={redwall:'redwall.html',trail:'trail-to-eagle.html',stable:'stable-kingdoms-v20-fast-lobby.html',marriages:'stable-marriages-ranked.html',farm:'index.html',scripture:'index.html'};
+const repos={redwall:'hastriter-games',trail:'hastriter-games',eyeball:'hastriter-games',stable:'stable-kingdoms',marriages:'stable-kingdoms',farm:'farm-roll',scripture:'scripture-battle'};
+const sourceFiles={redwall:'redwall.html',trail:'trail-to-eagle.html',eyeball:'eyeball_draft.html',stable:'stable-kingdoms-v20-fast-lobby.html',marriages:'stable-marriages-ranked.html',farm:'index.html',scripture:'index.html'};
 async function updates(){
  show('↻ Game update check',`<p class="hint">This checks source updates without silently switching versions or changing your games. The Stable Kingdoms V20 fast lobby and board must remain compatible.</p><div id="updateRows"><p class="status">Checking GitHub repositories…</p></div><p class="hint">Hollywood Empire, Paperclip to Penthouse, and Air Force Organization Quiz have no confirmed public GitHub game links in this arcade yet. Use Manage links when you publish them.</p>`);
  const target=$('updateRows');
@@ -90,5 +91,3 @@ $('games').addEventListener('click',e=>{const sc=e.target.closest('[data-scores]
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));render()}));$('search').addEventListener('input',render);$('settingsBtn').onclick=()=>settings();$('updatesBtn').onclick=updates;$('closeModal').onclick=()=>modal.close();render();
 })();
 </script></body></html>
-
-
