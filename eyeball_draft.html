@@ -255,7 +255,7 @@
       <div class="flex items-center justify-between mb-3">
         <div>
           <h2 class="font-display text-xl sm:text-2xl font-bold text-amber-300">🌐 Online Table Setup</h2>
-          <p class="text-xs text-stone-400">Online games are eligible for the <strong class="text-amber-300">Top 100</strong> leaderboard!</p>
+          <p class="text-xs text-stone-400">All human players at completed online tables qualify for scoring. Only the highest 100 results stay public.</p>
         </div>
         <button id="btn-close-lobby" class="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold">✕</button>
       </div>
@@ -301,7 +301,7 @@
           <button id="btn-start-online" class="btn-gold w-full py-2.5 rounded-xl font-extrabold text-sm tracking-wide transition">
             Start Online Table →
           </button>
-          <p id="lobby-status" class="text-xs text-stone-400 text-center"></p>
+          <button id="btn-leave-online" class="text-xs text-stone-300 underline w-full">Leave Table</button><p id="lobby-status" class="text-xs text-stone-400 text-center"></p>
         </div>
       </div>
     </div>
@@ -390,7 +390,7 @@
       <div id="gameover-board" class="space-y-2 text-left mb-4"></div>
 
       <div id="score-submit-box" class="hidden text-left bg-stone-950/90 border border-emerald-500/50 rounded-xl p-3.5 mb-4 space-y-2">
-        <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">Eligible for Top 100!</div>
+        <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">Your leaderboard result</div>
         <div id="score-breakdown" class="text-[11px] text-stone-300 space-y-0.5"></div>
         <input id="submit-player-name" type="text" maxlength="24" placeholder="Enter name for Top 100" class="w-full px-3 py-2 rounded-lg bg-stone-900 border border-stone-700 text-white text-sm focus:outline-none focus:border-emerald-400" />
         <button id="btn-submit-score" class="btn-gold w-full py-2 rounded-lg font-extrabold text-xs tracking-wide transition">
@@ -609,17 +609,17 @@
           const { data, error } = await sb
             .from('eyeball_draft_scores')
             .select('*')
-            .order('score', { ascending: false })
+            .order('score', { ascending: false }).order('created_at', { ascending: true }).order('id', { ascending: true })
             .limit(100);
           if (!error && Array.isArray(data)) {
-            return { rows: data, source: 'Live Supabase Top 100' };
+            return { rows: data, source: 'Live global Top 100 • player-hosted results' };
           }
         } catch {}
       }
       let local = [];
       try { local = JSON.parse(localStorage.getItem(LOCAL_LB_KEY) || '[]'); } catch {}
       local.sort((a, b) => b.score - a.score);
-      return { rows: local.slice(0, 100), source: 'Saved locally in this browser (run the Supabase SQL to sync globally)' };
+      return { rows: [], source: 'Global leaderboard unavailable. Please retry.' };
     }
 
     async function saveTop100Score(entry) {
@@ -646,7 +646,7 @@
       const { rows, source } = await fetchTop100();
       document.getElementById('top100-source-note').textContent = source;
       if (!rows.length) {
-        list.innerHTML = '<div class="text-center text-stone-400 py-8 text-xs">No scores yet! Win an online table to claim #1.</div>';
+        list.innerHTML = '<div class="text-center text-stone-400 py-8 text-xs">No global scores yet. Finish an online table to claim #1.</div>';
         return;
       }
       list.innerHTML = rows.map((r, i) => `
@@ -1254,6 +1254,285 @@
       const tbl = params.get('table');
       if (tbl) openLobbyModal(tbl);
     });
+// Multiplayer transport and shared game engine. All online game decisions are
+// checked against a room revision and a seat-scoped action. Guest views omit
+// undrafted cards and unexposed draft picks belonging to other players.
+const EyeNetEngine = (() => {
+  const clone = x=>JSON.parse(JSON.stringify(x));
+  function begin(seats) {
+    const botNames=['Alice','Bob','Charlie','Drew'];
+    const s={isOnline:true,round:1,pick:1,eyeballPlayer:0,passDir:1,phase:'DRAFT',pot:0,currentBet:0,betQueue:[],epoch:0,players:seats.map((p,id)=>({id,name:p?.name||botNames[id],isHuman:!!p&&!p.isBot,chips:START_CHIPS,hand:[],drafted:[],folded:false,roundBet:0,bubble:'',bestHandRank:0,bestHandPot:0,biggestPot:0})),log:[]};
+    startRound(s); return s;
+  }
+  function note(s,t){s.log.unshift(t);s.log=s.log.slice(0,35)}
+  function enter(s,phase){s.phase=phase;s.epoch++;s.chosen={}}
+  function startRound(s){
+    const deck=buildDeck();
+    s.pick=1;s.pot=0;s.currentBet=0;s.passDir=1;s.betQueue=[];s.showdown=null;
+    for(const p of s.players){p.hand=deck.splice(0,7);p.drafted=[];p.folded=false;p.roundBet=0;p.bubble=''}
+    enter(s,'DRAFT');note(s,'Round '+s.round+' · Eyeball: '+s.players[s.eyeballPlayer].name);
+  }
+  function request(s,id){
+    if(!s.players[id].isHuman)return null;
+    if(s.phase==='DRAFT' && s.chosen[id]==null)return 'draft';
+    if(s.phase==='BETTING' && s.betQueue[0]===id)return 'bet';
+    if(s.phase==='CHOOSE_INCOME' && s.chosen[id]==null)return 'income';
+    if(s.phase==='SHOWDOWN' && id===0)return 'next';
+    return null;
+  }
+  function apply(s,id,epoch,kind,value){
+    if(epoch!==s.epoch||request(s,id)!==kind)return false;
+    const p=s.players[id];
+    if(kind==='draft'){if(!p.hand.some(c=>c.id===value))return false;s.chosen[id]=value;}
+    else if(kind==='income'){if(!p.drafted.some(d=>!d.locked&&d.card.id===value))return false;s.chosen[id]=value;}
+    else if(kind==='bet'){
+      const {action,raise}=value||{}, call=Math.max(0,s.currentBet-p.roundBet);
+      if(!['FOLD','CHECK_CALL','RAISE'].includes(action)||action==='RAISE'&&(![5,10,20].includes(raise)||p.chips<call+raise))return false;
+      bet(s,id,action,raise||0);
+    }else if(kind==='next'){
+      if(s.players.some(p=>p.chips>=WIN_THRESHOLD)){enter(s,'GAME_OVER');}
+      else{s.round++;startRound(s);}
+    }
+    settle(s);return true;
+  }
+  function draftComplete(s){
+    let joker=false, eye;
+    for(const p of s.players){
+      const i=p.isHuman?p.hand.findIndex(c=>c.id===s.chosen[p.id]):aiChooseDraftCard(p);
+      if(i<0)throw Error('Invalid drafting choice');
+      const [card]=p.hand.splice(i,1),locked=p.id===s.eyeballPlayer;p.drafted.push({card,locked});
+      if(locked){eye=p;eye.bubble='👁 '+cardText(card);joker=card.isJoker;if(!joker)s.passDir=card.color==='red'?1:-1;note(s,p.name+' revealed '+cardText(card)+(joker?' · Reshuffle':' · '+(s.passDir===1?'Pass left':'Pass right')));}
+    }
+    if(s.pick<6){
+      if(joker){const pool=shuffle(s.players.flatMap(p=>p.hand)),per=pool.length/4;for(const p of s.players)p.hand=pool.splice(0,per)}
+      else{const hands=s.players.map(p=>p.hand);for(let i=0;i<4;i++)s.players[i].hand=hands[(i-s.passDir+4)%4]}
+    }else for(const p of s.players)p.hand=[];
+    enter(s,'BETTING');s.currentBet=0;for(const p of s.players)p.roundBet=0;
+    s.betQueue=Array.from({length:4},(_,i)=>(s.eyeballPlayer+i)%4).filter(id=>!s.players[id].folded&&s.players[id].chips>0);
+  }
+  function bet(s,id,action,raise){
+    const p=s.players[id],call=Math.max(0,s.currentBet-p.roundBet);
+    if(action==='FOLD'){p.folded=true;p.bubble='Fold';note(s,p.name+' folded')}
+    else if(action==='CHECK_CALL'){
+      const pay=Math.min(call,p.chips);p.chips-=pay;p.roundBet+=pay;s.pot+=pay;p.bubble=pay?'Calls $'+pay:'Checks';note(s,p.name+' '+p.bubble);
+    }else{
+      const extra=Math.min(raise,Math.max(0,p.chips-call)),pay=Math.min(p.chips,call+extra);
+      p.chips-=pay;p.roundBet+=pay;s.pot+=pay;s.currentBet=Math.max(s.currentBet,p.roundBet);p.bubble=extra?'Raises +$'+extra:pay?'All-In $'+pay:'Checks';note(s,p.name+' '+p.bubble);
+      if(extra){s.betQueue=Array.from({length:3},(_,i)=>(p.id+i+1)%4).filter(i=>!s.players[i].folded&&s.players[i].chips>0);s.epoch++;return;}
+    }
+    s.betQueue.shift();s.epoch++;
+  }
+  function botBet(s,id){
+    const p=s.players[id],call=Math.max(0,s.currentBet-p.roundBet),cards=p.drafted.map(d=>d.card),counts={};
+    for(const c of cards)counts[c.rank]=(counts[c.rank]||0)+1;
+    const strength=(cards.some(c=>c.isJoker)?2:0)+Math.max(...Object.values(counts))+Math.random()*1.2;
+    if(call>=15&&strength<2.2&&p.chips>call)bet(s,id,'FOLD',0);
+    else if(strength>3.2&&p.chips>call+5&&s.currentBet<20&&Math.random()<.45)bet(s,id,'RAISE',5);
+    else bet(s,id,'CHECK_CALL',0);
+  }
+  function endBet(s){
+    s.eyeballPlayer=(s.eyeballPlayer+1)%4;
+    if(s.pick<6){s.pick++;enter(s,'DRAFT')}else enter(s,'CHOOSE_INCOME');
+  }
+  function showdown(s){
+    const rs=s.players.map(p=>{
+      const sixthCard=p.isHuman?p.drafted.find(d=>d.card.id===s.chosen[p.id]).card:aiChooseSixthCard(p);
+      const bettingFive=p.drafted.filter(d=>d.card.id!==sixthCard.id).map(d=>d.card);
+      return {player:p,sixthCard,bettingFive,evalHand:evaluatePokerHand(bettingFive),incomeInfo:calculateSixthIncome(sixthCard,bettingFive),potWon:0};
+    });
+    const eligible=rs.filter(r=>!r.player.folded).sort((a,b)=>compareHands(b.evalHand,a.evalHand));
+    const winners=eligible.length?eligible.filter(r=>compareHands(r.evalHand,eligible[0].evalHand)===0):[];
+    if(winners.length){
+      const share=Math.floor(s.pot/winners.length),rem=s.pot%winners.length;
+      winners.forEach((w,i)=>{const p=w.player;w.potWon=share+(i===0?rem:0);p.chips+=w.potWon;p.biggestPot=Math.max(p.biggestPot,w.potWon);
+        if(w.evalHand.rank>p.bestHandRank||(w.evalHand.rank===p.bestHandRank&&w.potWon>p.bestHandPot)){p.bestHandRank=w.evalHand.rank;p.bestHandPot=w.potWon;}
+      });
+    }
+    for(const r of rs){r.player.chips+=r.incomeInfo.amount;if(r.evalHand.rank>r.player.bestHandRank){r.player.bestHandRank=r.evalHand.rank;r.player.bestHandPot=0}}
+    s.showdown={results:clone(rs),winners:winners.map(w=>w.player.id)};
+    enter(s,'SHOWDOWN');note(s,'Round '+s.round+' showdown');
+  }
+  function settle(s){
+    for(let guard=0;guard<400;guard++){
+      if(s.phase==='DRAFT'){if(s.players.some(p=>p.isHuman&&s.chosen[p.id]==null))return;draftComplete(s);continue;}
+      if(s.phase==='BETTING'){
+        if(s.players.filter(p=>!p.folded).length<=1||!s.betQueue.length){endBet(s);continue}
+        const p=s.players[s.betQueue[0]];
+        if(p.folded||p.chips<=0){s.betQueue.shift();s.epoch++;continue;}
+        if(p.isHuman)return;botBet(s,p.id);continue;
+      }
+      if(s.phase==='CHOOSE_INCOME'){if(s.players.some(p=>p.isHuman&&s.chosen[p.id]==null))return;showdown(s);return;}
+      return;
+    }
+    throw Error('Game engine stalled');
+  }
+  function view(s,seat){
+    const relative=id=>(id-seat+4)%4, p=s.players[seat], finished=['SHOWDOWN','GAME_OVER'].includes(s.phase);
+    const out={isOnline:true,round:s.round,pick:s.pick,eyeballPlayer:relative(s.eyeballPlayer),passDir:s.passDir,phase:s.phase,pot:s.pot,currentBet:s.currentBet,betQueue:s.betQueue.map(relative),selectedIncomeCardId:null,epoch:s.epoch,action:request(s,seat),players:[],log:s.log.slice(),showdown:finished?s.showdown:null};
+    for(let i=0;i<4;i++){const q=s.players[(i+seat)%4];out.players.push({...q,id:i,hand:i===0?clone(q.hand):[],drafted:q.drafted.map(d=>i===0||d.locked||finished?clone(d):{locked:false,card:{id:null}})});}
+    if(s.phase==='CHOOSE_INCOME'&&out.action==='income'){
+      const unlocked=p.drafted.filter(d=>!d.locked);let best=-1;
+      for(const d of unlocked){const n=calculateSixthIncome(d.card,p.drafted.filter(x=>x.card.id!==d.card.id).map(x=>x.card)).amount;if(n>best){best=n;out.selectedIncomeCardId=d.card.id}}
+    }
+    return out;
+  }
+  return {begin,apply,view,request,settle};
+})();
+
+// Preserve the offline game. Only room sessions use the multiplayer engine.
+const offlineEye={renderActionDock,handleHumanDraftPick,applyBetAction,confirmHumanIncomeChoice,nextRoundOrEnd,renderLobbyUI};
+const net={token:null,code:null,seat:null,revision:-1,timer:null,busy:false,submitting:false,choice:null,choiceEpoch:null,pending:null,lastStatus:null,scored:false,rank:null};
+const safeText=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const eyeById=id=>document.getElementById(id);
+const randomToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+const sleepMsg=(msg)=>{eyeById('lobby-status').textContent=msg;showToast(msg,3000)};
+const netRPC=async(name,args)=>{
+  const sb=getSupabase();if(!sb)throw Error('Network service did not load');
+  const {data,error}=await sb.rpc('eyeball_'+name,args);
+  if(error)throw Error(error.message||'Network request failed'); return data;
+};
+function stopNet(){
+  clearInterval(net.timer);net.timer=null;net.token=null;net.code=null;net.seat=null;net.pending=null;net.choice=null;net.choiceEpoch=null;net.revision=-1;net.lastStatus=null;net.scored=false;net.rank=null;
+  online.active=false;online.isHost=false;online.roomCode='';online.seats=[null,null,null,null];
+  sessionStorage.removeItem('eyeball_online_session_v2');
+  eyeById('room-badge').classList.add('hidden');eyeById('mode-subtitle').textContent='DRAFT & BET POKER';
+}
+function sessionSet(code,token,seat,name){
+  net.code=code;net.token=token;net.seat=seat;net.revision=-1;net.lastStatus=null;net.pending=null;net.choice=null;net.choiceEpoch=null;
+  online.active=true;online.isHost=seat===0;online.roomCode=code;online.mySeat=seat;online.myName=name;
+  localStorage.setItem('eyeball_player_name',name);
+  sessionStorage.setItem('eyeball_online_session_v2',JSON.stringify({code,token,seat,name}));
+  eyeById('mode-subtitle').textContent='Online Table • '+code;
+  eyeById('room-badge').textContent='🌐 Table '+code+' • Shared scores';
+  eyeById('room-badge').classList.remove('hidden');
+  clearInterval(net.timer);net.timer=setInterval(pollNet,900);pollNet();
+}
+async function enterNet(create){
+  if(net.submitting)return;
+  const name=eyeById('lobby-name').value.trim()||'Player';
+  if(name.length>20||/[<>&\x00-\x1f\x7f]/.test(name)){sleepMsg('Use a display name of 1–20 safe characters.');return}
+  net.submitting=true;
+  try{
+    const token=randomToken(),args={cname:name,tok:token};
+    if(!create)args.code_in=eyeById('lobby-join-code').value.trim().toUpperCase();
+    const v=await netRPC(create?'create':'join',args);sessionSet(v.code,token,v.seat,name);
+    online.seats=[null,null,null,null];online.seats[v.seat]={name,isBot:false,seat:v.seat};offlineEye.renderLobbyUI();
+  }catch(e){sleepMsg(e.message)}finally{net.submitting=false}
+}
+function showNetGameover(){
+  const sorted=[...state.players].sort((a,b)=>b.chips-a.chips),winner=sorted[0],p=state.players[0];
+  eyeById('gameover-winner').textContent=winner.name+' wins with $'+winner.chips+' in '+state.round+' rounds!';
+  eyeById('gameover-board').innerHTML=sorted.map((q,i)=>'<div class="flex items-center justify-between p-2 border border-stone-700 rounded"><span>#'+(i+1)+' '+safeText(q.name)+'</span><b>$'+q.chips+'</b></div>').join('');
+  const result=computeTop100Score(p,state.round);
+  eyeById('score-submit-box').classList.remove('hidden');
+  eyeById('score-breakdown').textContent='Your score: '+result.total.toLocaleString()+' pts ('+result.bestHandName+')';
+  eyeById('submit-player-name').classList.add('hidden');eyeById('btn-submit-score').classList.add('hidden');
+  eyeById('submit-score-status').textContent=!net.scored?'Saving rankings…':net.rank?'✅ Global Top 100: #'+net.rank:'Score did not qualify for the global Top 100.';
+  eyeById('btn-play-again').textContent=net.seat===0?'Play Again':'Leave Table';
+  eyeById('modal-gameover').classList.remove('hidden');
+}
+function renderNet(data){
+  const old=state?.phase,view=data.view;
+  net.scored=data.scored;net.rank=data.rank;
+  if(!view)return;
+  if(net.pending!==null && (view.epoch!==net.pending||!view.action||net.lastStatus!==data.revision))net.pending=null;
+  if(view.epoch!==net.choiceEpoch){net.choice=null;net.choiceEpoch=view.epoch}
+  if(net.choice!=null && view.phase==='CHOOSE_INCOME')view.selectedIncomeCardId=net.choice;
+  state=view;
+  eyeById('modal-lobby').classList.add('hidden');
+  eyeById('action-log').innerHTML=view.log.map(l=>'<div>'+safeText(l)+'</div>').join('');
+  renderAll();
+  if(view.phase==='SHOWDOWN'&&view.showdown){
+    showShowdownModal(view.showdown.results,view.showdown.results.filter(r=>view.showdown.winners.includes(r.player.id)));
+    eyeById('btn-next-round').disabled=net.seat!==0||net.pending!==null;
+    if(net.seat!==0)eyeById('btn-next-round').textContent='Waiting for host…';
+    eyeById('modal-gameover').classList.add('hidden');
+  }else{
+    eyeById('modal-showdown').classList.add('hidden');
+    if(view.phase==='GAME_OVER')showNetGameover();
+    else eyeById('modal-gameover').classList.add('hidden');
+  }
+}
+async function publishNet(engine,ack=[],start=false){
+  const views=[0,1,2,3].map(i=>EyeNetEngine.view(engine,i));
+  return netRPC('publish',{code_in:net.code,tok:net.token,rev_in:net.revision,st:engine,views_in:views,ack_in:ack,start_in:start});
+}
+async function pollNet(){
+  if(!net.code||net.busy)return;
+  net.busy=true;const code=net.code;try{
+    const data=await netRPC('poll',{code_in:code,tok:net.token});
+    if(code!==net.code)return;
+    online.seats=[null,null,null,null];for(const s of data.seats)online.seats[s.seat]=s;
+    net.revision=data.revision;
+    if(data.status==='lobby'){offlineEye.renderLobbyUI();net.lastStatus='lobby';return;}
+    // Process each received move against the private host state. A revision-locked
+    // publish persists the state and acknowledges all processed actions together.
+    if(net.seat===0&&data.host_state&&data.actions.length){
+      const engine=data.host_state,ack=[];
+      for(const a of data.actions){EyeNetEngine.apply(engine,a.seat,a.epoch,a.kind,a.value);ack.push(a.id);}
+      await publishNet(engine,ack);net.lastStatus=null;return;
+    }
+    if(net.lastStatus!==data.revision || net.scored!==data.scored || net.rank!==data.rank){
+      renderNet(data);net.lastStatus=data.revision;
+    }
+    eyeById('room-badge').textContent='🌐 Table '+net.code+' • Connected';
+  }catch(e){
+    eyeById('room-badge').textContent='🌐 Reconnecting…';
+    if(net.lastStatus==='lobby')eyeById('lobby-status').textContent='Connection interrupted; retrying…';
+  }finally{net.busy=false}
+}
+async function startNet(){
+  if(net.submitting||net.seat!==0)return;
+  if(net.busy){showToast('Connecting… try again in a moment.',1000);return;}
+  net.submitting=true;net.busy=true;
+  try{
+    const fresh=await netRPC('poll',{code_in:net.code,tok:net.token});net.revision=fresh.revision;
+    online.seats=[null,null,null,null];for(const s of fresh.seats)online.seats[s.seat]=s;
+    const engine=EyeNetEngine.begin(online.seats);
+    await publishNet(engine,[],true);net.lastStatus=null;net.pending=null;net.choice=null;
+    eyeById('modal-lobby').classList.add('hidden');
+  }catch(e){sleepMsg(e.message)}finally{net.submitting=false;net.busy=false;pollNet()}
+}
+async function sendNet(kind,value=null){
+  if(!state||state.action!==kind||net.pending!==null||!net.code)return;
+  const epoch=state.epoch;net.pending=epoch;renderActionDock();
+  if(kind==='next')eyeById('btn-next-round').disabled=true;
+  try{await netRPC('action',{code_in:net.code,tok:net.token,epoch_in:epoch,kind_in:kind,value_in:value});}
+  catch(e){net.pending=null;showToast(e.message,2500);renderActionDock();if(kind==='next')eyeById('btn-next-round').disabled=false;}
+  pollNet();
+}
+handleHumanDraftPick=function(id){if(net.code)sendNet('draft',id);else offlineEye.handleHumanDraftPick(id)};
+applyBetAction=function(p,action,raise=0){if(net.code)sendNet('bet',{action,raise});else offlineEye.applyBetAction(p,action,raise)};
+confirmHumanIncomeChoice=function(){if(net.code)sendNet('income',state.selectedIncomeCardId);else offlineEye.confirmHumanIncomeChoice()};
+nextRoundOrEnd=function(){if(net.code)sendNet('next');else offlineEye.nextRoundOrEnd()};
+renderActionDock=function(){
+  if(net.code && state?.isOnline){
+    if((['DRAFT','BETTING','CHOOSE_INCOME'].includes(state.phase))&&(net.pending!==null||!state.action)){
+      eyeById('action-dock').innerHTML='<div class="py-5 text-center text-amber-200 font-semibold">Waiting for other players…</div>';return;
+    }
+  }
+  offlineEye.renderActionDock();
+  if(net.code&&state.phase==='CHOOSE_INCOME'&&state.action==='income'){
+    const row=eyeById('income-pick-row');
+    if(row)Array.from(row.children).forEach((el,idx)=>{if(!state.players[0].drafted[idx].locked)el.addEventListener('click',()=>{net.choice=state.players[0].drafted[idx].card.id;net.choiceEpoch=state.epoch})});
+  }
+};
+eyeById('btn-create-room').onclick=()=>enterNet(true);
+eyeById('btn-join-room').onclick=()=>enterNet(false);
+eyeById('btn-add-bots').onclick=()=>{eyeById('lobby-status').textContent='Empty seats will be filled with AI when you start.'};
+eyeById('btn-start-online').onclick=startNet;
+eyeById('btn-leave-online').onclick=()=>{if(state?.isOnline&&!confirm('Leave this table? Other players may have to wait for you.'))return;stopNet();eyeById('modal-lobby').classList.add('hidden');startNewGame(false)};
+eyeById('btn-next-round').onclick=nextRoundOrEnd;
+eyeById('btn-play-again').onclick=()=>{if(!net.code){eyeById('score-submit-box').classList.add('hidden');startNewGame(false)}else if(net.seat===0)startNet();else{stopNet();startNewGame(false)}};
+window.addEventListener('load',()=>{
+  try{
+    const cached=JSON.parse(sessionStorage.getItem('eyeball_online_session_v2')||'null');
+    const requested=new URLSearchParams(location.search).get('table');
+    if(cached&&(!requested||requested===cached.code))sessionSet(cached.code,cached.token,cached.seat,cached.name);
+  }catch{}
+});
+
   </script>
 </body>
 </html>
+
